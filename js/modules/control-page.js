@@ -13,15 +13,17 @@ initAppShell({
   pageTitle: 'ศูนย์ควบคุมการถ่ายทอดสด',
 });
 
-// Check live OBS Local Bridge health
-obsBridge.health()
-  .then((h) => {
+// Check live OBS connection status (Direct browser or Bridge mode)
+obsBridge.status(false)
+  .then((res) => {
     const el = qs('#ctrl-obs-label');
-    if (el) el.textContent = h.obsConnected ? 'เชื่อมต่อ OBS แล้ว' : 'เปิด Bridge แล้ว (รอต่อ OBS)';
+    if (!el) return;
+    if (res?.obs?.connected) el.textContent = 'เชื่อมต่อ OBS แล้ว';
+    else el.textContent = 'กดตั้งค่าเพื่อเชื่อมต่อตรง';
   })
   .catch(() => {
     const el = qs('#ctrl-obs-label');
-    if (el) el.textContent = 'ยังไม่เปิด Bridge';
+    if (el) el.textContent = 'ยังไม่เชื่อมต่อ OBS';
   });
 
 let activeMatchId = '';

@@ -1,9 +1,32 @@
 /**
- * Local OBS Bridge Client (Communicates strictly with 127.0.0.1:4456)
- * Stores Bridge URL & Pairing Token in operator's browser localStorage ONLY (never Firestore).
+ * Unified OBS Client (Direct Browser Mode by default — zero download!)
+ * - 'direct' (default): Browser connects straight to ws://127.0.0.1:4455 (no Bridge/.bat needed)
+ * - 'bridge' (fallback): Connects via local Node.js Bridge http://127.0.0.1:4456
  */
 
+import { obsDirect } from './obs-direct-client.js';
+
 const STORAGE_KEY = 'vl_obs_bridge_config_v1';
+const MODE_KEY = 'vl_obs_connect_mode_v1';
+
+export function getObsMode() {
+  try {
+    const m = localStorage.getItem(MODE_KEY);
+    return m === 'bridge' ? 'bridge' : 'direct';
+  } catch {
+    return 'direct';
+  }
+}
+
+export function setObsMode(mode) {
+  const clean = mode === 'bridge' ? 'bridge' : 'direct';
+  try {
+    localStorage.setItem(MODE_KEY, clean);
+  } catch {
+    // ignore
+  }
+  return clean;
+}
 
 export function loadBridgeConfig() {
   try {
@@ -32,10 +55,6 @@ export function saveBridgeConfig({ url, token }) {
   return clean;
 }
 
-/**
- * Reads auto-pair parameters from URL #hash (never sent to server/logs),
- * persists them in localStorage, and strips the hash immediately.
- */
 export function captureAutoPairHash() {
   if (!window.location.hash || window.location.hash.length < 2) return null;
   const params = new URLSearchParams(window.location.hash.slice(1));
@@ -43,6 +62,7 @@ export function captureAutoPairHash() {
   const url = params.get('bridgeUrl');
   if (!token) return null;
   const saved = saveBridgeConfig({ url: url || loadBridgeConfig().url, token });
+  setObsMode('bridge');
   window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
   return saved;
 }
@@ -62,7 +82,7 @@ async function request(path, { method = 'GET', body = null, requireAuth = true }
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('ติดต่อโปรแกรม OBS Local Bridge ไม่ได้ (เปิดไฟล์ bridge/start-bridge.bat ทิ้งไว้ก่อน)');
+    throw new Error('ติดต่อโปรแกรม OBS Local Bridge ไม่ได้ (เปิดไฟล์ start-volleyball-live.bat หรือเปลี่ยนเป็นโหมดเชื่อมต่อตรง)');
   }
 
   const data = await res.json().catch(() => ({}));
@@ -72,7 +92,7 @@ async function request(path, { method = 'GET', body = null, requireAuth = true }
   return data;
 }
 
-export const obsBridge = {
+const rawBridge = {
   health: () => request('/api/health', { requireAuth: false }),
   status: (refresh = false) => request(`/api/status${refresh ? '?refresh=1' : ''}`),
   connectObs: (params) => request('/api/obs/connect', { method: 'POST', body: params }),
@@ -96,4 +116,32 @@ export const obsBridge = {
     request('/api/obs/scene-item/remove', { method: 'POST', body: { sceneName, sceneItemId } }),
   refreshBrowserSource: (inputName = '') =>
     request('/api/obs/browser/refresh', { method: 'POST', body: { inputName } }),
+};
+
+function activeDriver() {
+  return getObsMode() === 'bridge' ? rawBridge : obsDirect;
+}
+
+// Unified proxy exported as obsBridge so all pages (OBS, Scenes, Graphics, Control) support both modes automatically
+export const obsBridge = {
+  health: () => activeDriver().health(),
+  status: (refresh = false) => activeDriver().status(refresh),
+  connectObs: (params) => activeDriver().connectObs(params),
+  disconnectObs: () => activeDriver().disconnectObs(),
+  startStream: () => activeDriver().startStream(),
+  stopStream: () => activeDriver().stopStream(),
+  startRecord: () => activeDriver().startRecord(),
+  stopRecord: () => activeDriver().stopRecord(),
+  switchScene: (sceneName) => activeDriver().switchScene(sceneName),
+  createScene: (sceneName) => activeDriver().createScene(sceneName),
+  renameScene: (sceneName, newSceneName) => activeDriver().renameScene(sceneName, newSceneName),
+  removeScene: (sceneName) => activeDriver().removeScene(sceneName),
+  seedScenes: (scenes) => activeDriver().seedScenes(scenes),
+  getSceneItems: (sceneName) => activeDriver().getSceneItems(sceneName),
+  getInputs: () => activeDriver().getInputs(),
+  createSource: (payload) => activeDriver().createSource(payload),
+  setupAll: (layouts) => activeDriver().setupAll(layouts),
+  toggleSceneItem: (sceneName, sceneItemId, enabled) => activeDriver().toggleSceneItem(sceneName, sceneItemId, enabled),
+  removeSceneItem: (sceneName, sceneItemId) => activeDriver().removeSceneItem(sceneName, sceneItemId),
+  refreshBrowserSource: (inputName = '') => activeDriver().refreshBrowserSource(inputName),
 };

@@ -22,8 +22,8 @@
       <main id="main-content" class="page-content">
         <div class="page-header">
           <div>
-            <h1 class="page-header__title">เชื่อมต่อ OBS Studio (แบบง่าย)</h1>
-            <p class="page-header__desc">ดับเบิลคลิกไฟล์ <code>start-volleyball-live.bat</code> ครั้งเดียว ระบบจับคู่ให้อัตโนมัติ ไม่ต้องก๊อป Token เอง!</p>
+            <h1 class="page-header__title">เชื่อมต่อ OBS Studio (ไม่ต้องโหลดโปรแกรมเพิ่ม)</h1>
+            <p class="page-header__desc">เชื่อมต่อตรงจากเบราว์เซอร์เข้า OBS ในเครื่องนี้ทันที แล้วกดสร้างฉาก + Overlay ทั้งหมดได้จากหน้าเว็บ</p>
           </div>
           <div class="page-header__actions">
             <div id="obs-broadcast-status"></div>
@@ -35,31 +35,36 @@
         <section class="card">
           <div class="card__header">
             <div>
-              <h2 class="card__title">เชื่อมต่อ OBS ใน 2 ขั้นตอน</h2>
-              <p class="card__subtitle">ข้อมูลรหัสผ่านเก็บเฉพาะในเครื่องนี้เท่านั้น ไม่ส่งขึ้นอินเทอร์เน็ต</p>
+              <h2 class="card__title">เชื่อมต่อ OBS ใน 2 ขั้นตอน (ไม่ใช้ Bridge)</h2>
+              <p class="card__subtitle">เปิด OBS บนเครื่องเดียวกับเบราว์เซอร์นี้ → กดเชื่อมต่อได้เลย (รหัสผ่านไม่ถูกส่งขึ้นเซิร์ฟเวอร์)</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="badge badge--neutral" id="bridge-health-badge">กำลังตรวจหา Bridge...</span>
-              <span class="badge badge--neutral" id="pair-status-badge">ยังไม่ได้จับคู่</span>
+              <span class="badge badge--ready" id="bridge-health-badge">โหมดเชื่อมต่อตรง</span>
+              <span class="badge badge--neutral" id="pair-status-badge">พร้อมเชื่อมต่อ</span>
             </div>
           </div>
 
           <form class="card__body flex gap-4" style="flex-direction: column;" id="obs-connect-form">
+            <div class="tabs" role="tablist" aria-label="เลือกวิธีเชื่อมต่อ OBS">
+              <button type="button" class="tab-btn" role="tab" id="tab-obs-direct" aria-selected="true" data-obs-mode="direct">เชื่อมต่อตรง (แนะนำ • ไม่ต้องโหลด)</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-obs-bridge" aria-selected="false" data-obs-mode="bridge">โหมด Bridge (สำรอง • start-volleyball-live.bat)</button>
+            </div>
+
             <div class="alert alert--info" id="obs-autopair-hint">
               <div class="alert__content flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <strong>วิธีเชื่อมต่อง่ายที่สุด:</strong>
-                  เปิด OBS → เมนู <em>Tools → WebSocket Server Settings</em> → ติ๊ก <em>Enable</em> →
-                  ดับเบิลคลิกไฟล์ <code>start-volleyball-live.bat</code> (จะเปิดหน้าเว็บโดเมนออนไลน์ <code>https://volleyball-live-d8ffd.web.app</code> ให้ทันที)
+                <div id="obs-hint-text">
+                  <strong>แค่ 2 ขั้นตอน:</strong>
+                  1) ใน OBS ไปที่ <em>Tools → WebSocket Server Settings</em> → ติ๊ก <em>Enable WebSocket Server</em> (เอาติ๊ก Enable Authentication ออกถ้าไม่อยากใส่รหัส) → กด OK &nbsp;
+                  2) กดปุ่มสีฟ้า <strong>"เชื่อมต่อ OBS"</strong> ด้านล่างได้เลย! *(ถ้าเบราว์เซอร์ถามสิทธิ์เข้าถึงเครือข่ายในเครื่อง ให้กด Allow / อนุญาต)*
                 </div>
-                <a class="btn btn-secondary btn-sm" id="btn-autopair-link" href="http://127.0.0.1:4456/open">จับคู่อัตโนมัติ (ถ้าเปิด Bridge แล้ว)</a>
+                <a class="btn btn-secondary btn-sm" id="btn-autopair-link" href="http://127.0.0.1:4456/open" hidden>จับคู่อัตโนมัติ (Bridge)</a>
               </div>
             </div>
 
             <div class="flex items-end gap-3 flex-wrap">
               <div class="field" style="flex: 1; min-width: 240px;">
                 <label class="field__label" for="obs-password">รหัสผ่าน OBS WebSocket (เว้นว่างได้ถ้าไม่ได้ตั้ง)</label>
-                <input class="input" id="obs-password" type="password" placeholder="กรอกเฉพาะครั้งแรก ถ้าตั้งรหัสผ่านใน OBS ไว้" />
+                <input class="input" id="obs-password" type="password" placeholder="เว้นว่างได้ถ้าปิด Authentication ใน OBS แล้ว" />
               </div>
               <button type="submit" class="btn btn-primary btn-lg" id="btn-obs-connect">เชื่อมต่อ OBS</button>
               <button type="button" class="btn btn-secondary btn-lg" id="btn-obs-disconnect" hidden>ตัดการเชื่อมต่อ</button>
@@ -67,29 +72,29 @@
 
             <label class="flex items-center gap-2 text-sm text-muted">
               <input type="checkbox" id="obs-remember" checked style="accent-color:var(--brand-primary);" />
-              <span>จำการเชื่อมต่อไว้ในเครื่องนี้ (ครั้งหน้าเปิด Bridge จะต่อ OBS ให้อัตโนมัติทันที)</span>
+              <span>จำการเชื่อมต่อไว้ (โหมดตรงจำ Host/Port ในเบราว์เซอร์ รหัสผ่านเก็บชั่วคราวเฉพาะแท็บนี้)</span>
             </label>
 
             <details id="obs-advanced-details" style="border:1px solid var(--border-subtle); border-radius:10px; padding:12px 14px; background:var(--bg-input);">
               <summary class="text-sm" style="cursor:pointer; font-weight:600; color:var(--text-secondary);">
-                ตั้งค่าขั้นสูง (Bridge URL / Token / Host / Port)
+                ตั้งค่าขั้นสูง (Host / Port / Bridge Token)
               </summary>
               <div class="grid-2 mt-4">
                 <div class="field">
-                  <label class="field__label" for="bridge-url">Bridge URL</label>
-                  <input class="input mono" id="bridge-url" type="url" value="http://127.0.0.1:4456" required />
-                </div>
-                <div class="field">
-                  <label class="field__label" for="bridge-token">Bridge Token</label>
-                  <input class="input mono" id="bridge-token" type="password" placeholder="ระบบจะเติมให้อัตโนมัติเมื่อเปิดผ่าน start-volleyball-live.bat" />
-                </div>
-                <div class="field">
-                  <label class="field__label" for="obs-host">OBS Host</label>
+                  <label class="field__label" for="obs-host">OBS Host (เฉพาะเครื่องนี้)</label>
                   <input class="input mono" id="obs-host" type="text" value="127.0.0.1" required />
                 </div>
                 <div class="field">
                   <label class="field__label" for="obs-port">OBS Port</label>
                   <input class="input mono" id="obs-port" type="number" value="4455" required />
+                </div>
+                <div class="field" id="bridge-url-field">
+                  <label class="field__label" for="bridge-url">Bridge URL (เฉพาะโหมด Bridge)</label>
+                  <input class="input mono" id="bridge-url" type="url" value="http://127.0.0.1:4456" />
+                </div>
+                <div class="field" id="bridge-token-field">
+                  <label class="field__label" for="bridge-token">Bridge Token (เฉพาะโหมด Bridge)</label>
+                  <input class="input mono" id="bridge-token" type="password" placeholder="เติมอัตโนมัติเมื่อเปิดผ่าน start-volleyball-live.bat" />
                 </div>
               </div>
             </details>
