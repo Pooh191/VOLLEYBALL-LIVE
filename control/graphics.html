@@ -60,9 +60,19 @@
         </section>
 
         <div class="card">
-          <div class="card__body field">
-            <label class="field__label" for="ov-match-select">ผูก URL กับแมตช์ (เว้นว่างไว้ = ใช้แมตช์ที่กำลังเลือกในปุ่มควบคุมด่วน)</label>
-            <select class="select" id="ov-match-select"></select>
+          <div class="card__body grid-2">
+            <div class="field">
+              <label class="field__label" for="ov-base-url">โดเมนหลักของเว็บ (เปลี่ยนเป็นโดเมนที่จดไว้ได้)</label>
+              <div class="flex gap-2">
+                <input class="input mono" id="ov-base-url" type="url" placeholder="https://volleyball-live-d8ffd.web.app" style="flex:1;" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ov-save-base">ใช้โดเมนนี้</button>
+              </div>
+              <span class="text-xs text-muted">ไม่ใช้ IP 192.168.x.x — ใช้โดเมนออนไลน์สำหรับ OBS Browser Source</span>
+            </div>
+            <div class="field">
+              <label class="field__label" for="ov-match-select">ผูก URL กับแมตช์ (เว้นว่างไว้ = ใช้แมตช์ที่กำลังเลือกในปุ่มควบคุมด่วน)</label>
+              <select class="select" id="ov-match-select"></select>
+            </div>
           </div>
         </div>
 

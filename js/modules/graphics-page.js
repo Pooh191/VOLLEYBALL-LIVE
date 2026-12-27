@@ -1,27 +1,38 @@
 import { initAppShell } from '../components/shell.js';
 import { showToast } from '../components/toast.js';
+import { getPublicBaseUrl, OVERLAY_PRESETS, savePublicBaseUrl } from '../core/config.js';
 import { GLOBAL_SESSION_ID, updateBroadcastState } from '../services/broadcast-service.js';
-import { subscribeCollection } from '../services/db-service.js';
+import { subscribeCollection, subscribeDocument } from '../services/db-service.js';
+import { obsBridge } from '../services/obs-bridge-client.js';
 import { escapeHTML, qs, qsa } from '../utils/dom.js';
 
 initAppShell({ section: 'control', activeId: 'control-graphics', pageTitle: 'กราฟิกและลิงก์ OBS' });
 
-const OVERLAYS = [
-  { file: 'overlay/scoreboard.html', title: 'สกอร์บอร์ดหลัก (Main Scoreboard)', desc: 'ป้ายคะแนนสด + แถบประกาศ + ป้าย Set/Match Point (พื้นหลังใส)' },
-  { file: 'overlay/announcement.html', title: 'แถบประกาศ (Announcement)', desc: 'แสดงข้อความประกาศจากหน้าปุ่มควบคุมด่วน (พื้นหลังใส)' },
-  { file: 'overlay/starting-soon.html', title: 'กำลังจะเริ่มแข่งขัน (Starting Soon)', desc: 'หน้าจอก่อนเริ่มการแข่งขันพร้อมชื่อคู่แข่งขัน' },
-  { file: 'overlay/lineup.html', title: 'รายชื่อนักกีฬา (Team Lineup)', desc: 'แสดงรายชื่อนักกีฬาทั้งสองทีมจากฐานข้อมูลจริง' },
-  { file: 'overlay/player-profile.html', title: 'โปรไฟล์นักกีฬา (Player Profile)', desc: 'ป้ายแนะนำนักกีฬา รูป เบอร์ ตำแหน่ง ส่วนสูง (พื้นหลังใส)' },
-  { file: 'overlay/timeout.html', title: 'เวลานอก (Timeout 30 วินาที)', desc: 'ป้ายเวลานอกพร้อมเวลานับถอยหลังอัตโนมัติ (พื้นหลังใส)' },
-  { file: 'overlay/substitution.html', title: 'เปลี่ยนตัวนักกีฬา (Substitution)', desc: 'กราฟิกนักกีฬาออก → เข้า (พื้นหลังใส)' },
-  { file: 'overlay/set-result.html', title: 'สรุปคะแนนแต่ละเซต (Set Result)', desc: 'หน้าจอพักระหว่างเซตแสดงคะแนนเซตที่จบแล้ว' },
-  { file: 'overlay/winner.html', title: 'ประกาศทีมชนะ (Match Winner)', desc: 'สรุปผู้ชนะและผลคะแนนทุกเซต' },
-  { file: 'overlay/ending.html', title: 'ปิดรายการ (Ending)', desc: 'หน้าจอขอบคุณผู้ชมก่อนจบการถ่ายทอดสด' },
-];
-
 let matches = [];
 let teamsMap = {};
 let players = [];
+let baseUrl = getPublicBaseUrl();
+
+const baseUrlInput = qs('#ov-base-url');
+if (baseUrlInput) baseUrlInput.value = baseUrl;
+
+subscribeDocument('systemSettings', 'branding', (doc) => {
+  if (doc?.publicBaseUrl) {
+    baseUrl = doc.publicBaseUrl.replace(/\/+$/, '');
+    if (baseUrlInput) baseUrlInput.value = baseUrl;
+    renderOverlayList();
+  }
+});
+
+qs('#btn-ov-save-base')?.addEventListener('click', () => {
+  try {
+    baseUrl = savePublicBaseUrl(baseUrlInput.value);
+    renderOverlayList();
+    showToast({ title: 'อัปเดตโดเมนหลักแล้ว', message: baseUrl, type: 'success' });
+  } catch (err) {
+    showToast({ title: 'URL ไม่ถูกต้อง', message: err.message, type: 'warning' });
+  }
+});
 
 const sel = qs('#ov-match-select');
 subscribeCollection('matches', (items) => {
@@ -57,7 +68,6 @@ function getSelectedMatch() {
   return matches.find((m) => m.id === sel?.value) || matches.find((m) => m.matchStatus === 'ongoing') || matches[0] || null;
 }
 
-// Live Timeout controls
 async function triggerTimeout(side) {
   const m = getSelectedMatch();
   const teamName = side === 'A' ? (m?.teamAName || 'ทีม A') : (m?.teamBName || 'ทีม B');
@@ -81,7 +91,6 @@ qs('#btn-to-clear')?.addEventListener('click', async () => {
   }
 });
 
-// Player Profile controls
 qs('#btn-pp-show')?.addEventListener('click', async () => {
   const p = players.find((x) => x.id === qs('#gfx-player-select')?.value);
   if (!p) return showToast({ title: 'กรุณาเลือกนักกีฬาก่อน', type: 'warning' });
@@ -111,7 +120,6 @@ qs('#btn-pp-clear')?.addEventListener('click', async () => {
   }
 });
 
-// Substitution controls
 qs('#btn-sub-show')?.addEventListener('click', async () => {
   const outP = players.find((x) => x.id === qs('#gfx-sub-out')?.value);
   const inP = players.find((x) => x.id === qs('#gfx-sub-in')?.value);
@@ -142,12 +150,10 @@ function renderOverlayList() {
   const host = qs('#ov-list');
   if (!host) return;
   const matchId = sel?.value || '';
-  const origin = window.location.origin;
-  const baseDir = window.location.pathname.replace(/\/control\/.*$/, '');
+  const query = matchId ? `?matchId=${encodeURIComponent(matchId)}` : '';
 
-  host.innerHTML = OVERLAYS.map((o) => {
-    const query = matchId ? `?matchId=${encodeURIComponent(matchId)}` : '';
-    const fullUrl = `${origin}${baseDir}/${o.file}${query}`;
+  host.innerHTML = OVERLAY_PRESETS.map((o) => {
+    const fullUrl = `${baseUrl}/${o.file}${query}`;
     return `
       <div class="card">
         <div class="card__body flex items-center justify-between gap-4 flex-wrap">
@@ -156,7 +162,8 @@ function renderOverlayList() {
             <p class="text-sm text-muted">${escapeHTML(o.desc)}</p>
             <code class="text-xs mono" style="display:block; margin-top:6px; word-break:break-all; color:var(--brand-primary);">${escapeHTML(fullUrl)}</code>
           </div>
-          <div class="flex gap-2">
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-success btn-sm" data-push-obs="${escapeHTML(o.sourceName)}" data-push-url="${escapeHTML(fullUrl)}">สร้างเข้า OBS</button>
             <button type="button" class="btn btn-primary btn-sm" data-copy-url="${escapeHTML(fullUrl)}">คัดลอก URL</button>
             <a href="../${o.file}${query}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">เปิดดู</a>
           </div>
@@ -164,6 +171,23 @@ function renderOverlayList() {
       </div>
     `;
   }).join('');
+
+  qsa('[data-push-obs]', host).forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await obsBridge.createSource({
+          inputName: btn.dataset.pushObs,
+          inputKind: 'browser_source',
+          url: btn.dataset.pushUrl,
+          width: 1920,
+          height: 1080,
+        });
+        showToast({ title: 'เพิ่มเข้าฉากปัจจุบันใน OBS แล้ว!', message: btn.dataset.pushObs, type: 'success' });
+      } catch (err) {
+        showToast({ title: 'สร้างเข้า OBS ไม่สำเร็จ', message: err.message, type: 'danger', duration: 5000 });
+      }
+    });
+  });
 
   qsa('[data-copy-url]', host).forEach((btn) => {
     btn.addEventListener('click', async () => {

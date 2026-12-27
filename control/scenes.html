@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>จัดการฉาก (Scene) — VOLLEYBALL LIVE</title>
+  <title>จัดการฉากและ Sources ใน OBS — VOLLEYBALL LIVE</title>
   <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,28 +21,78 @@
       <main id="main-content" class="page-content">
         <div class="page-header">
           <div>
-            <h1 class="page-header__title">จัดการฉาก (Scene) และ Source ใน OBS</h1>
-            <p class="page-header__desc">สลับฉาก สร้าง/เปลี่ยนชื่อ/ลบฉาก และเปิด-ปิดการแสดง Overlay ได้ทันที</p>
+            <h1 class="page-header__title">จัดการฉาก (Scene) และ Sources ใน OBS</h1>
+            <p class="page-header__desc">สร้างฉาก เพิ่ม Source/Overlay อัปเดตลิงก์โดเมนจริง และเปิด-ปิดการแสดงผลได้จากหน้าเว็บโดยไม่ต้องเปิดตั้งค่าใน OBS เอง</p>
           </div>
           <div class="page-header__actions">
-            <button type="button" class="btn btn-secondary" id="btn-seed-12-scenes">สร้างฉากมาตรฐาน 12 ฉาก</button>
-            <button type="button" class="btn btn-primary" id="btn-refresh-scenes">รีเฟรชรายการ</button>
+            <button type="button" class="btn btn-primary" id="btn-setup-all-scenes">ตั้งค่าฉาก + Overlay ครบชุด (1 คลิก)</button>
+            <button type="button" class="btn btn-secondary" id="btn-refresh-scenes">รีเฟรชรายการ</button>
           </div>
         </div>
 
         <div class="alert alert--warning" id="scenes-conn-notice" hidden>
           <div class="alert__content">
             <strong>ยังไม่พร้อมควบคุมฉาก</strong>
-            <span>กรุณาเชื่อมต่อ OBS ในหน้าสถานะ OBS</span>
+            <span>กรุณาเชื่อมต่อ OBS ในหน้าเชื่อมต่อ OBS</span>
           </div>
         </div>
 
-        <section class="card">
-          <div class="card__header"><h2 class="card__title">สร้างฉากใหม่ใน OBS</h2></div>
-          <form class="card__body flex gap-2 flex-wrap" id="create-scene-form">
-            <input class="input" id="new-scene-name" placeholder="เช่น กล้องข้างสนาม / สัมภาษณ์หลังเกม" style="flex:1; min-width:240px;" required />
-            <button type="submit" class="btn btn-primary">สร้างฉาก</button>
-          </form>
+        <section class="grid-2">
+          <div class="card">
+            <div class="card__header"><h2 class="card__title">สร้างฉากใหม่ใน OBS</h2></div>
+            <form class="card__body flex gap-2 flex-wrap" id="create-scene-form">
+              <input class="input" id="new-scene-name" placeholder="เช่น กล้องข้างสนาม / สัมภาษณ์หลังเกม" style="flex:1; min-width:200px;" required />
+              <button type="submit" class="btn btn-primary">สร้างฉาก</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card__header"><h2 class="card__title">เพิ่ม Source / Overlay เข้าฉากจากเว็บ</h2></div>
+            <form class="card__body flex gap-3" style="flex-direction:column;" id="create-source-form">
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field__label" for="src-scene">เพิ่มลงฉาก</label>
+                  <select class="select" id="src-scene" required></select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="src-kind">ชนิด Source</label>
+                  <select class="select" id="src-kind">
+                    <option value="preset">Overlay สำเร็จรูป (VOLLEYBALL LIVE)</option>
+                    <option value="browser_source">Browser Source กำหนด URL เอง</option>
+                    <option value="text">ข้อความ (Text Label)</option>
+                    <option value="color_source_v3">พื้นหลังสี (Color Source)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field" id="src-preset-wrap">
+                <label class="field__label" for="src-preset">เลือก Overlay</label>
+                <select class="select" id="src-preset"></select>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="src-name">ชื่อ Source ใน OBS</label>
+                <input class="input" id="src-name" placeholder="เช่น VL - สกอร์บอร์ดหลัก" required />
+              </div>
+
+              <div class="field" id="src-url-wrap" hidden>
+                <label class="field__label" for="src-url">URL ของ Browser Source</label>
+                <input class="input mono" id="src-url" type="url" placeholder="https://volleyball-live-d8ffd.web.app/..." />
+              </div>
+
+              <div class="field" id="src-text-wrap" hidden>
+                <label class="field__label" for="src-text">ข้อความที่จะแสดง</label>
+                <input class="input" id="src-text" placeholder="เช่น การแข่งขันวอลเลย์บอลรอบชิงชนะเลิศ" />
+              </div>
+
+              <div class="field" id="src-color-wrap" hidden>
+                <label class="field__label" for="src-color">สีพื้นหลัง</label>
+                <input type="color" id="src-color" value="#0f172a" />
+              </div>
+
+              <button type="submit" class="btn btn-success" id="btn-create-source">สร้าง / อัปเดต Source ใน OBS</button>
+            </form>
+          </div>
         </section>
 
         <section class="grid-asymmetric">

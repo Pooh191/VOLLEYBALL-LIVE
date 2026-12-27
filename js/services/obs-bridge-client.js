@@ -87,8 +87,13 @@ export const obsBridge = {
   removeScene: (sceneName) => request('/api/obs/scene/remove', { method: 'POST', body: { sceneName } }),
   seedScenes: (scenes) => request('/api/obs/scene/seed', { method: 'POST', body: { scenes } }),
   getSceneItems: (sceneName) => request(`/api/obs/scene-items?sceneName=${encodeURIComponent(sceneName || '')}`),
+  getInputs: () => request('/api/obs/inputs'),
+  createSource: (payload) => request('/api/obs/source/create', { method: 'POST', body: payload }),
+  setupAll: (layouts) => request('/api/obs/setup-all', { method: 'POST', body: { layouts } }),
   toggleSceneItem: (sceneName, sceneItemId, enabled) =>
     request('/api/obs/scene-item/toggle', { method: 'POST', body: { sceneName, sceneItemId, enabled } }),
+  removeSceneItem: (sceneName, sceneItemId) =>
+    request('/api/obs/scene-item/remove', { method: 'POST', body: { sceneName, sceneItemId } }),
   refreshBrowserSource: (inputName = '') =>
     request('/api/obs/browser/refresh', { method: 'POST', body: { inputName } }),
 };

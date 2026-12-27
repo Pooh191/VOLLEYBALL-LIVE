@@ -140,10 +140,37 @@
         <section class="card">
           <div class="card__header">
             <div>
+              <h2 class="card__title">สร้างฉาก + Sources (Overlay) ใน OBS อัตโนมัติ</h2>
+              <p class="card__subtitle">กดครั้งเดียว ระบบสร้าง 12 ฉากพร้อมใส่ Browser Source (1920×1080 พื้นหลังใส) ให้ครบทุกฉากโดยไม่ต้องสร้างเอง</p>
+            </div>
+            <span class="badge badge--phase">1-Click Auto Setup</span>
+          </div>
+          <div class="card__body flex gap-3" style="flex-direction:column;">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field__label" for="obs-base-url">โดเมนหลักของเว็บ (Overlay URL)</label>
+                <input class="input mono" id="obs-base-url" type="url" placeholder="https://volleyball-live-d8ffd.web.app" />
+                <span class="text-xs text-muted">ใช้โดเมนจริง/โดเมนที่จดไว้ (เปลี่ยนได้ตลอด ไม่ใช้ IP 192.168.x.x)</span>
+              </div>
+              <div class="field">
+                <label class="field__label" for="obs-match-select">ผูกกับคู่แข่งขัน (เว้นว่าง = ตามคู่ที่กำลังแข่ง)</label>
+                <select class="select" id="obs-match-select"><option value="">-- ใช้แมตช์ที่ Active จากหน้าควบคุม --</option></select>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-setup-all">สร้างฉาก 12 ฉาก + Overlay ครบชุดใน OBS</button>
+              <a href="./scenes.html" class="btn btn-secondary btn-lg">สร้าง Source เพิ่มเติมเอง</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__header">
+            <div>
               <h2 class="card__title">สลับฉากด่วน (OBS Scenes)</h2>
               <p class="card__subtitle" id="obs-scenes-subtitle">เมื่อเชื่อมต่อแล้ว จะแสดงรายการฉากจริงจาก OBS ของคุณ</p>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-seed-scenes">สร้างฉากมาตรฐาน 12 ฉากใน OBS</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-seed-scenes">สร้างเฉพาะชื่อฉาก 12 ฉาก</button>
           </div>
           <div class="card__body">
             <div class="scene-grid" id="obs-scene-grid"></div>

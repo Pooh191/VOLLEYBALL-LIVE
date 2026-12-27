@@ -1,6 +1,7 @@
 import { initAppShell } from '../components/shell.js';
 import { showConfirmDialog } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
+import { getPublicBaseUrl, savePublicBaseUrl } from '../core/config.js';
 import { isFirebaseConfigured } from '../core/firebase-config.js';
 import { loadPreferences, resetBrandSettings, updateBrandSettings } from '../core/theme.js';
 import { getRecord, upsertRecord } from '../services/db-service.js';
@@ -100,9 +101,14 @@ qsa('[data-graphic-preset]').forEach((btn) => {
   });
 });
 
+const publicUrlInput = qs('#brand-public-url');
+if (publicUrlInput) publicUrlInput.value = getPublicBaseUrl();
+
 if (isFirebaseConfigured()) {
   getRecord('systemSettings', 'branding').then((doc) => {
-    if (!doc || !Array.isArray(doc.sponsors)) return;
+    if (!doc) return;
+    if (publicUrlInput && doc.publicBaseUrl) publicUrlInput.value = doc.publicBaseUrl;
+    if (!Array.isArray(doc.sponsors)) return;
     [1, 2, 3, 4].forEach((n, idx) => {
       const el = qs(`#brand-sponsor-${n}`);
       if (el && doc.sponsors[idx]) el.value = doc.sponsors[idx];
@@ -113,6 +119,15 @@ if (isFirebaseConfigured()) {
 qs('#btn-save-brand-notice')?.addEventListener('click', async () => {
   const prefs = loadPreferences();
   const sponsors = [1, 2, 3, 4].map((n) => qs(`#brand-sponsor-${n}`)?.value.trim() || '');
+  let publicBaseUrl = getPublicBaseUrl();
+  try {
+    if (publicUrlInput?.value.trim()) {
+      publicBaseUrl = savePublicBaseUrl(publicUrlInput.value.trim());
+    }
+  } catch (err) {
+    showToast({ title: 'URL โดเมนไม่ถูกต้อง', message: err.message, type: 'warning' });
+    return;
+  }
   if (!isFirebaseConfigured()) {
     showToast({
       title: 'บันทึกไว้ในเบราว์เซอร์แล้ว',
@@ -130,9 +145,10 @@ qs('#btn-save-brand-notice')?.addEventListener('click', async () => {
       teamB: prefs.teamB,
       fontFamily: prefs.fontFamily,
       graphicTheme: prefs.graphicTheme,
+      publicBaseUrl,
       sponsors,
     });
-    showToast({ title: 'บันทึกการตั้งค่าและผู้สนับสนุนลง Firestore แล้ว', message: 'Overlay และหน้าผู้ชมจะอัปเดตทันที', type: 'success' });
+    showToast({ title: 'บันทึกการตั้งค่าและโดเมนหลักลง Firestore แล้ว', message: 'Overlay และหน้าผู้ชมจะอัปเดตทันที', type: 'success' });
   } catch (err) {
     showToast({ title: 'บันทึกไม่สำเร็จ', message: 'ต้องเข้าสู่ระบบสิทธิ์ผู้ดูแลระบบ (' + err.message + ')', type: 'danger' });
   }

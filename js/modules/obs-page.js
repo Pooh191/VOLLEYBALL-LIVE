@@ -2,8 +2,9 @@ import { initAppShell } from '../components/shell.js';
 import { showConfirmDialog } from '../components/modal.js';
 import { renderStatusPill } from '../components/status-pill.js';
 import { showToast } from '../components/toast.js';
-import { STANDARD_SCENES } from '../core/config.js';
+import { buildSetupLayouts, getPublicBaseUrl, savePublicBaseUrl, STANDARD_SCENES } from '../core/config.js';
 import { GLOBAL_SESSION_ID, updateBroadcastState } from '../services/broadcast-service.js';
+import { subscribeCollection, subscribeDocument } from '../services/db-service.js';
 import { captureAutoPairHash, loadBridgeConfig, obsBridge, saveBridgeConfig } from '../services/obs-bridge-client.js';
 import { escapeHTML, qs, qsa } from '../utils/dom.js';
 
@@ -11,6 +12,26 @@ initAppShell({
   section: 'control',
   activeId: 'control-obs',
   pageTitle: 'เชื่อมต่อ OBS Studio',
+});
+
+// Initialize hosted domain URL (never 192.168.x.x)
+const baseUrlInput = qs('#obs-base-url');
+if (baseUrlInput) baseUrlInput.value = getPublicBaseUrl();
+subscribeDocument('systemSettings', 'branding', (doc) => {
+  if (doc?.publicBaseUrl && baseUrlInput) {
+    baseUrlInput.value = doc.publicBaseUrl;
+  }
+});
+
+// Populate match selector for binding overlays
+const obsMatchSelect = qs('#obs-match-select');
+subscribeCollection('matches', (items) => {
+  if (!obsMatchSelect) return;
+  const prev = obsMatchSelect.value;
+  obsMatchSelect.innerHTML =
+    `<option value="">-- ใช้แมตช์ที่ Active จากหน้าควบคุม --</option>` +
+    items.map((m) => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.teamAName)} vs ${escapeHTML(m.teamBName)}</option>`).join('');
+  obsMatchSelect.value = prev;
 });
 
 // Auto-pair automatically when opened via start-volleyball-live.bat (#bridgeToken=...)
@@ -275,6 +296,44 @@ qs('#btn-refresh-browser')?.addEventListener('click', async () => {
     });
   } catch (err) {
     showToast({ title: 'ไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-setup-all')?.addEventListener('click', async () => {
+  let baseUrl;
+  try {
+    baseUrl = savePublicBaseUrl(baseUrlInput?.value.trim() || getPublicBaseUrl());
+  } catch (err) {
+    return showToast({ title: 'URL โดเมนไม่ถูกต้อง', message: err.message, type: 'warning' });
+  }
+  const matchId = obsMatchSelect?.value || '';
+  const ok = await showConfirmDialog({
+    title: 'สร้างฉาก 12 ฉาก + Overlay ครบชุดใน OBS?',
+    message: `ระบบจะสร้าง/อัปเดตฉากมาตรฐานทั้ง 12 ฉาก พร้อมผูก Browser Source (1920×1080) โดยใช้โดเมน ${baseUrl} ให้โดยอัตโนมัติ (ไม่ลบฉากเดิมของคุณ)`,
+    confirmText: 'เริ่มสร้างอัตโนมัติ',
+    tone: 'primary',
+  });
+  if (!ok) return;
+
+  const btn = qs('#btn-setup-all');
+  btn.disabled = true;
+  btn.textContent = 'กำลังสร้างฉากและ Overlay...';
+  try {
+    const layouts = buildSetupLayouts(baseUrl, matchId);
+    const res = await obsBridge.setupAll(layouts);
+    renderStatus(res.obs);
+    const s = res.summary || {};
+    showToast({
+      title: 'ตั้งค่า OBS ครบชุดเสร็จแล้ว!',
+      message: `ฉากใหม่ +${s.createdScenes?.length || 0} • Source ใหม่ +${s.createdSources?.length || 0} • อัปเดต URL ${s.updatedSources?.length || 0}`,
+      type: 'success',
+      duration: 6000,
+    });
+  } catch (err) {
+    showToast({ title: 'สร้างฉาก/Overlay ไม่สำเร็จ', message: err.message, type: 'danger', duration: 6000 });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'สร้างฉาก 12 ฉาก + Overlay ครบชุดใน OBS';
   }
 });
 
