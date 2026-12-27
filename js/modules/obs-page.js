@@ -4,18 +4,43 @@ import { renderStatusPill } from '../components/status-pill.js';
 import { showToast } from '../components/toast.js';
 import { STANDARD_SCENES } from '../core/config.js';
 import { GLOBAL_SESSION_ID, updateBroadcastState } from '../services/broadcast-service.js';
-import { loadBridgeConfig, obsBridge, saveBridgeConfig } from '../services/obs-bridge-client.js';
+import { captureAutoPairHash, loadBridgeConfig, obsBridge, saveBridgeConfig } from '../services/obs-bridge-client.js';
 import { escapeHTML, qs, qsa } from '../utils/dom.js';
 
 initAppShell({
   section: 'control',
   activeId: 'control-obs',
-  pageTitle: 'สถานะและควบคุม OBS',
+  pageTitle: 'เชื่อมต่อ OBS Studio',
 });
 
-const savedCfg = loadBridgeConfig();
+// Auto-pair automatically when opened via start-volleyball-live.bat (#bridgeToken=...)
+const autoPaired = captureAutoPairHash();
+const savedCfg = autoPaired || loadBridgeConfig();
 qs('#bridge-url').value = savedCfg.url;
 qs('#bridge-token').value = savedCfg.token;
+
+if (autoPaired) {
+  showToast({
+    title: 'จับคู่กับ Bridge อัตโนมัติแล้ว!',
+    message: 'กำลังตรวจสอบสถานะ OBS Studio ของคุณ...',
+    type: 'success',
+    duration: 3200,
+  });
+}
+
+function updatePairBadge() {
+  const pairBadge = qs('#pair-status-badge');
+  const cfg = loadBridgeConfig();
+  if (!pairBadge) return;
+  if (cfg.token) {
+    pairBadge.className = 'badge badge--ready';
+    pairBadge.textContent = 'จับคู่ Token แล้ว';
+  } else {
+    pairBadge.className = 'badge badge--warning';
+    pairBadge.textContent = 'ยังไม่ได้จับคู่';
+  }
+}
+updatePairBadge();
 
 let pollTimer = null;
 let lastStatus = null;
@@ -100,13 +125,16 @@ function renderScenes(realScenes, activeScene) {
 
 async function checkBridge(refreshObs = false) {
   const badge = qs('#bridge-health-badge');
+  const hint = qs('#obs-autopair-hint');
+  updatePairBadge();
   try {
     await obsBridge.health();
     if (badge) {
       badge.className = 'badge badge--ready';
-      badge.textContent = 'พบโปรแกรม Bridge แล้ว';
+      badge.textContent = 'เปิด Bridge แล้ว';
     }
     const cfg = loadBridgeConfig();
+    if (hint) hint.hidden = Boolean(cfg.token && lastStatus?.connected);
     if (cfg.token) {
       const res = await obsBridge.status(refreshObs);
       renderStatus(res.obs);
@@ -114,8 +142,9 @@ async function checkBridge(refreshObs = false) {
   } catch (err) {
     if (badge) {
       badge.className = 'badge badge--warning';
-      badge.textContent = 'ยังไม่พบ Bridge';
+      badge.textContent = 'ยังไม่เปิด Bridge';
     }
+    if (hint) hint.hidden = false;
     if (lastStatus) {
       renderStatus({ ...lastStatus, connected: false, lastError: err.message });
     }
@@ -131,10 +160,22 @@ window.addEventListener('beforeunload', () => clearInterval(pollTimer));
 
 qs('#obs-connect-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  saveBridgeConfig({
-    url: qs('#bridge-url').value,
-    token: qs('#bridge-token').value,
-  });
+  const prev = loadBridgeConfig();
+  const urlVal = qs('#bridge-url').value.trim() || prev.url;
+  const tokenVal = qs('#bridge-token').value.trim() || prev.token;
+  if (!tokenVal) {
+    const details = qs('#obs-advanced-details');
+    if (details) details.open = true;
+    showToast({
+      title: 'ยังไม่ได้จับคู่กับ Bridge',
+      message: 'ดับเบิลคลิกไฟล์ start-volleyball-live.bat หรือกดปุ่ม "จับคู่อัตโนมัติ" ด้านบน',
+      type: 'warning',
+      duration: 5000,
+    });
+    return;
+  }
+  saveBridgeConfig({ url: urlVal, token: tokenVal });
+  updatePairBadge();
   const btn = qs('#btn-obs-connect');
   btn.disabled = true;
   btn.textContent = 'กำลังเชื่อมต่อ...';

@@ -32,6 +32,21 @@ export function saveBridgeConfig({ url, token }) {
   return clean;
 }
 
+/**
+ * Reads auto-pair parameters from URL #hash (never sent to server/logs),
+ * persists them in localStorage, and strips the hash immediately.
+ */
+export function captureAutoPairHash() {
+  if (!window.location.hash || window.location.hash.length < 2) return null;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get('bridgeToken');
+  const url = params.get('bridgeUrl');
+  if (!token) return null;
+  const saved = saveBridgeConfig({ url: url || loadBridgeConfig().url, token });
+  window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+  return saved;
+}
+
 async function request(path, { method = 'GET', body = null, requireAuth = true } = {}) {
   const cfg = loadBridgeConfig();
   const headers = { 'Content-Type': 'application/json' };

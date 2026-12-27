@@ -1,13 +1,19 @@
 /**
- * VOLLEYBALL LIVE — Local OBS Bridge Server
+ * VOLLEYBALL LIVE — Local OBS Bridge & Optional Local Web Server
  * -------------------------------------------------------------------------
+ * ทำให้ง่ายที่สุดสำหรับนักเรียน:
+ * - ดับเบิลคลิกไฟล์ start-volleyball-live.bat (หรือ bridge/start-bridge.bat) แค่ไฟล์เดียว
+ * - เปิดทั้งหน้าเว็บ (127.0.0.1:8080) และ Bridge API (127.0.0.1:4456)
+ * - เชื่อมต่อ OBS Studio อัตโนมัติ (ถ้าเคยบันทึกค่าไว้ หรือไม่ได้ตั้งรหัสผ่าน)
+ * - เปิดเบราว์เซอร์พร้อมจับคู่ Bridge Token ให้อัตโนมัติผ่าน URL #hash (ไม่ต้องก๊อปวาง!)
+ *
  * Security design:
- * - Binds strictly to 127.0.0.1:4456 (never exposed to public internet)
- * - Requires X-Bridge-Token on all state-changing & private endpoints
- * - Token is stored locally in bridge/.bridge-token (gitignored) and printed at launch
- * - OBS WebSocket password stays strictly on this machine
+ * - Binds strictly to 127.0.0.1 (never exposed to public internet)
+ * - Requires X-Bridge-Token on all state-changing & private Bridge endpoints
+ * - Token & OBS password stay strictly on this machine (.bridge-token, config.local.json)
  */
 
+import { exec } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -17,11 +23,30 @@ import { ObsWsClient } from './obs-ws-client.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE_DIR = path.resolve(__dirname, '..');
+const ROOT_DIR = path.resolve(BRIDGE_DIR, '..');
 const TOKEN_FILE = path.join(BRIDGE_DIR, '.bridge-token');
 const CONFIG_FILE = path.join(BRIDGE_DIR, 'config.local.json');
 
 const LISTEN_HOST = '127.0.0.1';
 const LISTEN_PORT = Number(process.env.BRIDGE_PORT || 4456);
+const WEB_PORT = Number(process.env.WEB_PORT || 8080);
+const SERVE_WEB = process.env.DISABLE_WEB_SERVER !== '1';
+const AUTO_OPEN = process.env.NO_AUTO_OPEN !== '1';
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.md': 'text/plain; charset=utf-8',
+};
 
 function loadOrCreateToken() {
   if (process.env.BRIDGE_TOKEN) return process.env.BRIDGE_TOKEN.trim();
@@ -56,13 +81,12 @@ function log(msg) {
 
 obs.on('status', (s) => {
   if (s.connected) {
-    log(`OBS connected (${s.host}:${s.port}) • Scene: ${s.currentScene || '-'}`);
+    log(`✅ เชื่อมต่อ OBS Studio สำเร็จ (${s.host}:${s.port}) • ฉากปัจจุบัน: ${s.currentScene || '-'}`);
   } else if (s.lastError) {
-    log(`OBS notice: ${s.lastError}`);
+    log(`ℹ️ OBS: ${s.lastError}`);
   }
 });
 
-// Allowed local origins + optional custom origin via BRIDGE_ALLOW_ORIGIN
 function getCorsOrigin(reqOrigin) {
   if (!reqOrigin) return '';
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin)) return reqOrigin;
@@ -113,6 +137,75 @@ function isAuthorized(req) {
   return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(BRIDGE_TOKEN));
 }
 
+function openBrowser(targetUrl) {
+  if (process.platform === 'win32') {
+    exec(`start "" "${targetUrl}"`);
+  } else if (process.platform === 'darwin') {
+    exec(`open "${targetUrl}"`);
+  } else {
+    exec(`xdg-open "${targetUrl}"`);
+  }
+}
+
+function buildPairUrl(webBase = `http://127.0.0.1:${WEB_PORT}`) {
+  return `${webBase}/control/obs.html#bridgeUrl=http://${LISTEN_HOST}:${LISTEN_PORT}&bridgeToken=${encodeURIComponent(BRIDGE_TOKEN)}`;
+}
+
+// ---------- Local Static Web Server (so students don't need Python!) ----------
+function startWebServer() {
+  return new Promise((resolve) => {
+    const webServer = http.createServer((req, res) => {
+      const url = new URL(req.url || '/', `http://${LISTEN_HOST}:${WEB_PORT}`);
+      let reqPath;
+      try {
+        reqPath = decodeURIComponent(url.pathname);
+      } catch {
+        res.statusCode = 400;
+        return res.end('Bad Request');
+      }
+
+      if (reqPath === '/') reqPath = '/index.html';
+      const resolved = path.resolve(ROOT_DIR, `.${reqPath}`);
+
+      // Security: prevent path traversal & block private/internal files
+      const rel = path.relative(ROOT_DIR, resolved).replace(/\\/g, '/');
+      const blocked =
+        rel.startsWith('..') ||
+        rel.startsWith('.git/') ||
+        rel.startsWith('node_modules/') ||
+        rel === 'bridge/.bridge-token' ||
+        rel === 'bridge/config.local.json' ||
+        rel.endsWith('.env');
+
+      if (blocked || !fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        return res.end('404 Not Found');
+      }
+
+      const ext = path.extname(resolved).toLowerCase();
+      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      fs.createReadStream(resolved).pipe(res);
+    });
+
+    webServer.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        log(`ℹ️ เว็บเซิร์ฟเวอร์พอร์ต ${WEB_PORT} เปิดอยู่แล้ว — ใช้ตัวเดิมต่อได้เลย`);
+      } else {
+        log(`ℹ️ เปิดเว็บเซิร์ฟเวอร์อัตโนมัติไม่สำเร็จ: ${err.message}`);
+      }
+      resolve(false);
+    });
+
+    webServer.listen(WEB_PORT, LISTEN_HOST, () => {
+      log(`🌐 เปิดหน้าเว็บพร้อมใช้งานที่ http://${LISTEN_HOST}:${WEB_PORT}`);
+      resolve(true);
+    });
+  });
+}
+
+// ---------- OBS Bridge API Server ----------
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     setHeaders(req, res);
@@ -124,20 +217,33 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${LISTEN_HOST}:${LISTEN_PORT}`);
   const route = url.pathname;
 
+  // Shortcut redirect: http://127.0.0.1:4456/ -> auto-paired OBS control page
+  if (req.method === 'GET' && (route === '/' || route === '/open')) {
+    const webBase = url.searchParams.get('web') || `http://127.0.0.1:${WEB_PORT}`;
+    const safeWeb = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(webBase)
+      ? webBase.replace(/\/+$/, '')
+      : `http://127.0.0.1:${WEB_PORT}`;
+    res.statusCode = 302;
+    res.setHeader('Location', buildPairUrl(safeWeb));
+    res.end();
+    return;
+  }
+
   // Health check (does NOT reveal passwords, scenes, or tokens)
   if (req.method === 'GET' && route === '/api/health') {
     return sendJson(req, res, 200, {
       ok: true,
       bridge: 'volleyball-live-obs-bridge',
-      version: '1.0.0',
+      version: '1.1.0',
       obsConnected: obs.connected,
+      webUrl: `http://${LISTEN_HOST}:${WEB_PORT}`,
     });
   }
 
   if (!isAuthorized(req)) {
     return sendJson(req, res, 401, {
       ok: false,
-      error: 'Bridge Token ไม่ถูกต้อง — คัดลอก Token จากหน้าต่างโปรแกรม Bridge มาวางในหน้าควบคุม OBS',
+      error: 'ยังไม่ได้จับคู่กับ Bridge — เปิดลิงก์ http://127.0.0.1:4456/open หรือวาง Bridge Token ในตั้งค่าขั้นสูง',
     });
   }
 
@@ -145,15 +251,19 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && route === '/api/status') {
       const refresh = url.searchParams.get('refresh') === '1';
       const status = refresh && obs.connected ? await obs.refreshSnapshot() : obs.getStatus();
-      return sendJson(req, res, 200, { ok: true, bridgeVersion: '1.0.0', obs: status });
+      return sendJson(req, res, 200, { ok: true, bridgeVersion: '1.1.0', obs: status });
     }
 
     if (req.method === 'POST' && route === '/api/obs/connect') {
       const body = await readJson(req);
-      const host = String(body.host || '127.0.0.1').trim();
-      const port = Number(body.port) || 4455;
-      const password = String(body.password ?? '');
-      if (body.remember) {
+      const saved = loadLocalConfig();
+      const host = String(body.host || saved?.host || '127.0.0.1').trim();
+      const port = Number(body.port || saved?.port) || 4455;
+      const password = body.password !== undefined && body.password !== ''
+        ? String(body.password)
+        : String(saved?.password || '');
+
+      if (body.remember !== false) {
         saveLocalConfig({ host, port, password });
       }
       const status = await obs.connect({ host, port, password });
@@ -277,19 +387,42 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(LISTEN_PORT, LISTEN_HOST, () => {
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.log('');
+    console.log('ℹ️ OBS Bridge กำลังทำงานอยู่แล้วในเครื่องนี้!');
+    const pairUrl = buildPairUrl();
+    console.log(`เปิดหน้าเชื่อมต่อ OBS: ${pairUrl}`);
+    if (AUTO_OPEN) openBrowser(pairUrl);
+    process.exit(0);
+  }
+  console.error('Bridge error:', err);
+  process.exit(1);
+});
+
+server.listen(LISTEN_PORT, LISTEN_HOST, async () => {
+  if (SERVE_WEB) await startWebServer();
+
+  const pairUrl = buildPairUrl();
   console.log('==============================================================');
-  console.log('  VOLLEYBALL LIVE — Local OBS Bridge');
-  console.log(`  Bridge URL   : http://${LISTEN_HOST}:${LISTEN_PORT}`);
-  console.log(`  Bridge Token : ${BRIDGE_TOKEN}`);
-  console.log('  Security     : Localhost ONLY (ห้ามเปิดพอร์ตนี้ออกอินเทอร์เน็ต)');
+  console.log('  VOLLEYBALL LIVE — Local OBS Bridge (v1.1)');
+  console.log(`  หน้าเว็บ      : http://${LISTEN_HOST}:${WEB_PORT}`);
+  console.log(`  ลิงก์จับคู่ OBS : http://${LISTEN_HOST}:${LISTEN_PORT}/open`);
+  console.log(`  Bridge Token  : ${BRIDGE_TOKEN}`);
+  console.log('  ความปลอดภัย   : ใช้เฉพาะในเครื่องนี้ (127.0.0.1) เท่านั้น');
   console.log('==============================================================');
-  console.log('นำ Bridge URL และ Token ไปกรอกในหน้าเว็บเมนู "สถานะ OBS"');
+  console.log('อย่าปิดหน้าต่างนี้ขณะใช้งาน OBS (ย่อลง Taskbar ได้)');
   console.log('');
 
+  // Auto-connect OBS: try saved config first, otherwise try default no-password localhost:4455
   const saved = loadLocalConfig();
-  if (saved?.host) {
-    log(`กำลังลองเชื่อมต่อ OBS อัตโนมัติ (${saved.host}:${saved.port || 4455})...`);
-    obs.connect(saved).catch(() => {});
+  const initialCfg = saved?.host
+    ? saved
+    : { host: '127.0.0.1', port: 4455, password: '' };
+  log(`กำลังลองเชื่อมต่อ OBS อัตโนมัติ (${initialCfg.host}:${initialCfg.port})...`);
+  obs.connect(initialCfg).catch(() => {});
+
+  if (AUTO_OPEN) {
+    setTimeout(() => openBrowser(pairUrl), 400);
   }
 });

@@ -1,20 +1,14 @@
-# OBS Local Bridge (Node.js • ไม่ต้อง `npm install`)
+# OBS Local Bridge (ใช้งานแบบง่ายสุด • ไม่ต้อง `npm install` • ไม่ต้องรัน Python!)
 
-โปรแกรมนี้เชื่อมหน้าเว็บ **VOLLEYBALL LIVE** เข้ากับ **OBS Studio (WebSocket v5)** ภายในเครื่องเดียวกันอย่างปลอดภัย
+## วิธีเชื่อมต่อ OBS Studio (แค่ 2 ขั้นตอน)
 
-## วิธีใช้งาน (3 ขั้นตอน)
-
-1. **เปิด WebSocket ใน OBS Studio:**
+1. **เปิด WebSocket ใน OBS Studio** *(ทำครั้งเดียว)*:
    - เปิด OBS → เมนู **Tools → WebSocket Server Settings**
-   - ติ๊ก **Enable WebSocket Server** (Port: `4455`)
-   - ติ๊ก **Enable Authentication** และตั้งรหัสผ่าน → กด **OK**
+   - ติ๊ก **Enable WebSocket Server** (Port: `4455`) → กด **OK**
 
-2. **เปิด Local Bridge:**
-   - ดับเบิลคลิกไฟล์ **`start-bridge.bat`** (หรือรัน `node bridge/src/server.js`)
-   - คัดลอกค่า **Bridge Token** ที่แสดงในหน้าต่างดำ
+2. **ดับเบิลคลิกไฟล์ `start-volleyball-live.bat`** *(อยู่หน้าสุดของโฟลเดอร์โปรเจกต์)*:
+   - โปรแกรมจะเปิดทั้ง **หน้าเว็บ** (`http://127.0.0.1:8080`) และ **OBS Bridge** (`http://127.0.0.1:4456`) ให้พร้อมกัน
+   - เบราว์เซอร์จะเด้งเข้าหน้า **เชื่อมต่อ OBS** พร้อม **จับคู่ Token ให้อัตโนมัติ** (ไม่ต้องก๊อปวาง!)
+   - ถ้าไม่ได้ตั้งรหัสผ่าน OBS ระบบจะต่อให้ทันที (ถ้าตั้งไว้ กรอกแค่ครั้งแรกแล้วติ๊กจำไว้)
 
-3. **เชื่อมต่อจากหน้าเว็บ:**
-   - เปิดเมนู **สถานะ OBS** (`control/obs.html`)
-   - วาง **Bridge Token** + รหัสผ่าน OBS WebSocket → กด **เชื่อมต่อ OBS**
-
-> **ความปลอดภัย:** Bridge เปิดเฉพาะ `127.0.0.1:4456` และเก็บ Token/รหัสผ่านไว้เฉพาะบนเครื่องนี้เท่านั้น (ห้ามนำไฟล์ `.bridge-token` หรือ `config.local.json` ไปแชร์หรือขึ้น GitHub)
+> **ความปลอดภัย:** ทั้งเว็บเซิร์ฟเวอร์และ Bridge เปิดเฉพาะ **`127.0.0.1`** ภายในเครื่องนี้เท่านั้น และเก็บ Token/รหัสผ่านไว้เฉพาะไฟล์ `bridge/.bridge-token` และ `bridge/config.local.json` (อยู่ใน `.gitignore` แล้ว)
