@@ -83,7 +83,7 @@ function renderStatus(s) {
 
   if (!s) return;
   if (connEl) connEl.textContent = s.connected ? 'เชื่อมต่อแล้ว' : s.connecting ? 'กำลังเชื่อมต่อ...' : 'ยังไม่เชื่อมต่อ';
-  if (verEl) verEl.textContent = s.obsVersion ? `OBS v${s.obsVersion}` : `Target: ${s.host || '127.0.0.1'}:${s.port || 4455}`;
+  if (verEl) verEl.textContent = s.obsVersion ? `OBS v${s.obsVersion}` : 'รอเปิด WebSocket ใน OBS';
   if (sceneEl) sceneEl.textContent = s.currentScene || '—';
   if (updEl) updEl.textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}`;
   if (streamEl) streamEl.textContent = s.streaming ? 'กำลังไลฟ์สด' : 'หยุดอยู่';

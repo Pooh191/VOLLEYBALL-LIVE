@@ -338,13 +338,13 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${LISTEN_HOST}:${LISTEN_PORT}`);
   const route = url.pathname;
 
-  // Shortcut redirect: http://127.0.0.1:4456/open -> auto-paired OBS control page
+  // Shortcut redirect: http://127.0.0.1:4456/open -> auto-paired hosted domain OBS page
   if (req.method === 'GET' && (route === '/' || route === '/open')) {
     const requestedWeb = url.searchParams.get('web') || '';
-    const useHosted = url.searchParams.get('hosted') === '1';
-    let safeWeb = `http://localhost:${WEB_PORT}`;
-    if (useHosted) {
-      safeWeb = HOSTED_DEFAULT_URL;
+    const useLocal = url.searchParams.get('local') === '1';
+    let safeWeb = HOSTED_DEFAULT_URL;
+    if (useLocal) {
+      safeWeb = `http://localhost:${WEB_PORT}`;
     } else if (requestedWeb && isAllowedOrigin(requestedWeb)) {
       safeWeb = requestedWeb;
     }
@@ -628,10 +628,9 @@ server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.log('');
     console.log('ℹ️ OBS Bridge กำลังทำงานอยู่แล้วในเครื่องนี้!');
-    const pairUrl = buildPairUrl();
-    console.log(`เปิดหน้าควบคุม OBS (ในเครื่อง): ${pairUrl}`);
-    console.log(`เปิดหน้าควบคุม OBS (ออนไลน์):  ${buildPairUrl(HOSTED_DEFAULT_URL)}`);
-    if (AUTO_OPEN) openBrowser(pairUrl);
+    const pairHostedUrl = buildPairUrl(HOSTED_DEFAULT_URL);
+    console.log(`เปิดหน้าควบคุม OBS (โดเมนออนไลน์): ${pairHostedUrl}`);
+    if (AUTO_OPEN) openBrowser(pairHostedUrl);
     process.exit(0);
   }
   console.error('Bridge error:', err);
@@ -641,13 +640,11 @@ server.on('error', (err) => {
 server.listen(LISTEN_PORT, LISTEN_HOST, async () => {
   if (SERVE_WEB) await startWebServer();
 
-  const pairLocalUrl = buildPairUrl();
   const pairHostedUrl = buildPairUrl(HOSTED_DEFAULT_URL);
   console.log('==============================================================');
   console.log('  VOLLEYBALL LIVE — Local OBS Bridge (v1.2)');
-  console.log(`  โดเมนหลัก (Overlay) : ${HOSTED_DEFAULT_URL}`);
-  console.log(`  จับคู่ผ่านเว็บออนไลน์  : ${pairHostedUrl}`);
-  console.log(`  จับคู่ในเครื่อง       : http://${LISTEN_HOST}:${LISTEN_PORT}/open`);
+  console.log(`  โดเมนเว็บหลัก        : ${HOSTED_DEFAULT_URL}`);
+  console.log(`  จับคู่ผ่านโดเมนจริง   : ${pairHostedUrl}`);
   console.log(`  Bridge Token        : ${BRIDGE_TOKEN}`);
   console.log('  ความปลอดภัย         : OBS WebSocket ใช้เฉพาะในเครื่อง 127.0.0.1');
   console.log('==============================================================');
@@ -662,6 +659,6 @@ server.listen(LISTEN_PORT, LISTEN_HOST, async () => {
   obs.connect(initialCfg).catch(() => {});
 
   if (AUTO_OPEN) {
-    setTimeout(() => openBrowser(pairLocalUrl), 400);
+    setTimeout(() => openBrowser(pairHostedUrl), 400);
   }
 });

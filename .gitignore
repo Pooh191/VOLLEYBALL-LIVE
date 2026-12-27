@@ -1,4 +1,5 @@
 node_modules/
+.firebase/
 bridge/.bridge-token
 bridge/config.local.json
 .env

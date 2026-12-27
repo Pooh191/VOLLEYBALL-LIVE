@@ -13,7 +13,11 @@
       "bridge/**",
       "documentation/**",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "*.bat",
+      "package.json",
+      "package-lock.json",
+      "README.md"
     ],
     "headers": [
       {
