@@ -3,166 +3,140 @@ rules_version = '2';
 // VOLLEYBALL LIVE — Cloud Firestore Security Rules
 // ห้ามเปลี่ยนเป็น allow read, write: if true ใน Production โดยเด็ดขาด
 service cloud.firestore {
-    match /databases/{database}/documents {
+  match /databases/{database}/documents {
 
-          function isSignedIn() {
-                  return request.auth != null;
-          }
-
-              function userDoc() {
-                      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-              }
-
-                  function hasRole(roles) {
-                          return isSignedIn() && userDoc().role in roles;
-                  }
-
-                      function isSuperAdmin() {
-                              return hasRole(['super_admin']);
-                      }
-
-                          function isAdmin() {
-                                  return hasRole(['super_admin', 'admin']);
-                          }
-
-                              function isProducerOrAdmin() {
-                                      return hasRole(['super_admin', 'admin', 'producer']);
-                              }
-
-                                  function isScorekeeper() {
-                                          return hasRole(['super_admin', 'admin', 'producer', 'scorekeeper']);
-                                  }
-
-                                      function isGraphicsOp() {
-                                              return hasRole(['super_admin', 'admin', 'producer', 'graphics']);
-                                      }
-
-                                          function isStatistician() {
-                                                  return hasRole(['super_admin', 'admin', 'statistician']);
-                                          }
-
-                                              // 1. users — อ่านข้อมูลตัวเองได้, Super Admin อ่าน/แก้ Role ได้ทั้งหมด
-                                                  // ตอนสมัครใหม่ อนุญาตให้สร้างเฉพาะ role == 'viewer' เท่านั้น (ป้องกันยกระดับสิทธิ์เอง)
-                                                      match /users/{userId} {
-                                                              allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-                                                                    allow create: if isSignedIn()
-                                                                                        && request.auth.uid == userId
-                                                                                                            && request.resource.data.role == 'viewer';
-                                                                                                                  allow update: if isSuperAdmin()
-                                                                                                                                      || (isSignedIn()
-                                                                                                                                                              && request.auth.uid == userId
-                                                                                                                                                                                      && request.resource.data.role == resource.data.role);
-                                                                                                                                                                                            allow delete: if isSuperAdmin();
-                                                      }
-
-                                                          // 2. tournaments — สาธารณะอ่านได้, Admin จัดการได้
-                                                              match /tournaments/{docId} {
-                                                                      allow read: if true;
-                                                                            allow create, update, delete: if isAdmin();
-                                                              }
-
-                                                                  // 3. teams — สาธารณะอ่านได้, Admin จัดการได้
-                                                                      match /teams/{docId} {
-                                                                              allow read: if true;
-                                                                                    allow create, update, delete: if isAdmin();
-                                                                      }
-
-                                                                          // 4. players — สาธารณะอ่านได้, Admin จัดการได้
-                                                                              match /players/{docId} {
-                                                                                      allow read: if true;
-                                                                                            allow create, update, delete: if isAdmin();
-                                                                              }
-
-                                                                                  // 5. matches — สาธารณะอ่านได้, Admin จัดการโครงสร้าง, Scorekeeper/Producer อัปเดตคะแนน/สถานะ
-                                                                                      match /matches/{matchId} {
-                                                                                              allow read: if true;
-                                                                                                    allow create, delete: if isAdmin();
-                                                                                                          allow update: if isAdmin() || isScorekeeper();
-                                                                                      }
-
-                                                                                          // 6. scoreEvents — สาธารณะอ่านได้, Append-Only (ห้ามแก้ไขหรือลบประวัติคะแนน!)
-                                                                                              match /scoreEvents/{eventId} {
-                                                                                                      allow read: if true;
-                                                                                                            allow create: if isScorekeeper()
-                                                                                                                                && request.resource.data.matchId is string
-                                                                                                                                                    && request.resource.data.eventType is string
-                                                                                                                                                                        && request.resource.data.userId == request.auth.uid;
-                                                                                                                                                                              allow update, delete: if false;
-                                                                                              }
-
-                                                                                                  // 7. statistics — สาธารณะอ่านได้, Statistician/Admin จัดการได้
-                                                                                                      match /statistics/{docId} {
-                                                                                                              allow read: if true;
-                                                                                                                    allow create, update, delete: if isStatistician();
-                                                                                                      }
-
-                                                                                                          // 8. graphicsThemes — สาธารณะอ่านได้ (Overlay ใช้), Admin/Graphics จัดการได้
-                                                                                                              match /graphicsThemes/{docId} {
-                                                                                                                      allow read: if true;
-                                                                                                                            allow create, update, delete: if isAdmin() || isGraphicsOp();
-                                                                                                              }
-
-                                                                                                                  // 9. broadcastSessions — สาธารณะอ่านได้ (Overlay & Live Center ใช้), Producer/Graphics จัดการได้
-                                                                                                                      match /broadcastSessions/{sessionId} {
-                                                                                                                              allow read: if true;
-                                                                                                                                    allow create, update: if isProducerOrAdmin() || isGraphicsOp();
-                                                                                                                                          allow delete: if isAdmin();
-                                                                                                                      }
-
-                                                                                                                          // 10. announcements — สาธารณะอ่านได้ (Overlay ใช้), Producer/Graphics จัดการได้
-                                                                                                                              match /announcements/{docId} {
-                                                                                                                                      allow read: if true;
-                                                                                                                                            allow create, update, delete: if isProducerOrAdmin() || isGraphicsOp();
-                                                                                                                              }
-
-                                                                                                                                  // 11. sceneSettings — เฉพาะทีมถ่ายทอดสดอ่าน/แก้ไขได้
-                                                                                                                                      match /sceneSettings/{docId} {
-                                                                                                                                              allow read: if isSignedIn();
-                                                                                                                                                    allow create, update, delete: if isProducerOrAdmin();
-                                                                                                                                      }
-
-                                                                                                                                          // 12. streamingDestinations — ห้ามเก็บ Stream Key ใน Collection นี้, เฉพาะ Producer/Admin อ่านและจัดการ
-                                                                                                                                              match /streamingDestinations/{docId} {
-                                                                                                                                                      allow read, create, update, delete: if isProducerOrAdmin();
-                                                                                                                                              }
-
-                                                                                                                                                  // 13. auditLogs — Append-Only, Admin อ่านได้
-                                                                                                                                                      match /auditLogs/{docId} {
-                                                                                                                                                              allow read: if isAdmin();
-                                                                                                                                                                    allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-                                                                                                                                                                          allow update, delete: if false;
-                                                                                                                                                      }
-
-                                                                                                                                                          // 14. systemSettings — สาธารณะอ่านได้เฉพาะ Branding, Admin/Super Admin แก้ไขได้
-                                                                                                                                                              match /systemSettings/{docId} {
-                                                                                                                                                                      allow read: if true;
-                                                                                                                                                                            allow create, update, delete: if isAdmin();
-                                                                                                                                                              }
+    function isSignedIn() {
+      return request.auth != null;
     }
-}
 
-                                                                                                                                                              }
-                                                                                                                                                      }
-                                                                                                                                              }
-                                                                                                                                      }
-                                                                                                                              }
-                                                                                                                      }
-                                                                                                              }
-                                                                                                      }
-                                                                                              }
-                                                                                      }
-                                                                              }
-                                                                      }
-                                                              }
-                                                      }
-                                          }
-                                      }
-                                  }
-                              }
-                          }
-                      }
-                  }
-              }
-          }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
+
+    function hasRole(roles) {
+      return isSignedIn() && userDoc().role in roles;
+    }
+
+    function isSuperAdmin() {
+      return hasRole(['super_admin']);
+    }
+
+    function isAdmin() {
+      return hasRole(['super_admin', 'admin']);
+    }
+
+    function isProducerOrAdmin() {
+      return hasRole(['super_admin', 'admin', 'producer']);
+    }
+
+    function isScorekeeper() {
+      return hasRole(['super_admin', 'admin', 'producer', 'scorekeeper']);
+    }
+
+    function isGraphicsOp() {
+      return hasRole(['super_admin', 'admin', 'producer', 'graphics']);
+    }
+
+    function isStatistician() {
+      return hasRole(['super_admin', 'admin', 'statistician']);
+    }
+
+    // 1. users — อ่านข้อมูลตัวเองได้, Super Admin อ่าน/แก้ Role ได้ทั้งหมด
+    // ตอนสมัครใหม่ อนุญาตให้สร้างเฉพาะ role == 'viewer' เท่านั้น (ป้องกันยกระดับสิทธิ์เอง)
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'viewer';
+      allow update: if isSuperAdmin()
+                    || (isSignedIn()
+                        && request.auth.uid == userId
+                        && request.resource.data.role == resource.data.role);
+      allow delete: if isSuperAdmin();
+    }
+
+    // 2. tournaments — สาธารณะอ่านได้, Admin จัดการได้
+    match /tournaments/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 3. teams — สาธารณะอ่านได้, Admin จัดการได้
+    match /teams/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 4. players — สาธารณะอ่านได้, Admin จัดการได้
+    match /players/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 5. matches — สาธารณะอ่านได้, Admin จัดการโครงสร้าง, Scorekeeper/Producer อัปเดตคะแนน/สถานะ
+    match /matches/{matchId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isScorekeeper();
+    }
+
+    // 6. scoreEvents — สาธารณะอ่านได้, Append-Only (ห้ามแก้ไขหรือลบประวัติคะแนน!)
+    match /scoreEvents/{eventId} {
+      allow read: if true;
+      allow create: if isScorekeeper()
+                    && request.resource.data.matchId is string
+                    && request.resource.data.eventType is string
+                    && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // 7. statistics — สาธารณะอ่านได้, Statistician/Admin จัดการได้
+    match /statistics/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isStatistician();
+    }
+
+    // 8. graphicsThemes — สาธารณะอ่านได้ (Overlay ใช้), Admin/Graphics จัดการได้
+    match /graphicsThemes/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() || isGraphicsOp();
+    }
+
+    // 9. broadcastSessions — สาธารณะอ่านได้ (Overlay & Live Center ใช้), Producer/Graphics จัดการได้
+    match /broadcastSessions/{sessionId} {
+      allow read: if true;
+      allow create, update: if isProducerOrAdmin() || isGraphicsOp();
+      allow delete: if isAdmin();
+    }
+
+    // 10. announcements — สาธารณะอ่านได้ (Overlay ใช้), Producer/Graphics จัดการได้
+    match /announcements/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isProducerOrAdmin() || isGraphicsOp();
+    }
+
+    // 11. sceneSettings — เฉพาะทีมถ่ายทอดสดอ่าน/แก้ไขได้
+    match /sceneSettings/{docId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isProducerOrAdmin();
+    }
+
+    // 12. streamingDestinations — ห้ามเก็บ Stream Key ใน Collection นี้, เฉพาะ Producer/Admin อ่านและจัดการ
+    match /streamingDestinations/{docId} {
+      allow read, create, update, delete: if isProducerOrAdmin();
+    }
+
+    // 13. auditLogs — Append-Only, Admin อ่านได้
+    match /auditLogs/{docId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // 14. systemSettings — สาธารณะอ่านได้เฉพาะ Branding, Admin/Super Admin แก้ไขได้
+    match /systemSettings/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+  }
 }

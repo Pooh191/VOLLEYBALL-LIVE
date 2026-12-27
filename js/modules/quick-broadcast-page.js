@@ -19,14 +19,23 @@ let activeMatchId = params.get('matchId') || '';
 const matchSelect = qs('#qb-match-select');
 subscribeCollection('matches', (items) => {
   if (!matchSelect) return;
-  matchSelect.innerHTML = `<option value="">-- เลือกแมตช์ที่จะผูกกับ Overlay --</option>` +
+  if (!items.length) {
+    matchSelect.innerHTML = `<option value="">-- ยังไม่มีคู่แข่งขัน (สร้างที่เมนูจัดการคู่แข่งขันหรือหน้ากดคะแนน) --</option>`;
+    const mEl = qs('#qb-match-status');
+    if (mEl) mEl.innerHTML = renderStatusPill('match', 'scheduled');
+    return;
+  }
+  matchSelect.innerHTML = `<option value="">-- เลือกคู่แข่งขันที่จะผูกกับ Overlay --</option>` +
     items.map((m) => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.teamAName)} vs ${escapeHTML(m.teamBName)}</option>`).join('');
   if (activeMatchId && items.some((x) => x.id === activeMatchId)) {
     matchSelect.value = activeMatchId;
-  } else if (items.length && !activeMatchId) {
+  } else if (!activeMatchId) {
     activeMatchId = items[0].id;
     matchSelect.value = activeMatchId;
   }
+  const m = items.find((x) => x.id === activeMatchId);
+  const mEl = qs('#qb-match-status');
+  if (mEl) mEl.innerHTML = renderStatusPill('match', m?.matchStatus || 'scheduled');
 });
 
 matchSelect?.addEventListener('change', async () => {
@@ -56,12 +65,6 @@ subscribeDocument('broadcastSessions', GLOBAL_SESSION_ID, (s) => {
     activeMatchId = s.activeMatchId;
     matchSelect.value = activeMatchId;
   }
-});
-
-subscribeCollection('matches', (items) => {
-  const m = items.find((x) => x.id === activeMatchId);
-  const mEl = qs('#qb-match-status');
-  if (mEl) mEl.innerHTML = renderStatusPill('match', m?.matchStatus || 'scheduled');
 });
 
 const ACTIONS = {

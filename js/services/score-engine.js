@@ -123,15 +123,16 @@ export async function undoLastScoreEvent(matchId) {
   const user = getCurrentAuth().user;
   if (!user) throw new Error('กรุณาเข้าสู่ระบบก่อน Undo');
 
-  // Find latest point_add / point_sub event not yet undone
+  // Query by matchId only and sort client-side so Undo works even without composite indexes
   const q = sdk.db.query(
     sdk.db.collection(db, 'scoreEvents'),
-    sdk.db.where('matchId', '==', matchId),
-    sdk.db.orderBy('revision', 'desc'),
-    sdk.db.limit(20)
+    sdk.db.where('matchId', '==', matchId)
   );
   const evSnap = await sdk.db.getDocs(q);
-  const events = evSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const events = evSnap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (Number(b.revision) || 0) - (Number(a.revision) || 0))
+    .slice(0, 30);
   const target = events.find((e) => e.eventType === 'point_add' || e.eventType === 'point_sub');
   if (!target) throw new Error('ไม่มีเหตุการณ์คะแนนให้ย้อนกลับ');
 

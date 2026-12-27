@@ -3,29 +3,87 @@ import { showConfirmDialog } from '../components/modal.js';
 import { renderStatusPill } from '../components/status-pill.js';
 import { showToast } from '../components/toast.js';
 import { GLOBAL_SESSION_ID, updateBroadcastState } from '../services/broadcast-service.js';
-import { subscribeCollection, subscribeDocument } from '../services/db-service.js';
+import { createRecord, subscribeCollection, subscribeDocument } from '../services/db-service.js';
 import { applyScoreDelta, computeSetWinState, performSetAction, undoLastScoreEvent } from '../services/score-engine.js';
 import { escapeHTML, qs, qsa } from '../utils/dom.js';
 
 initAppShell({
   section: 'control',
   activeId: 'control-score',
-  pageTitle: 'Live Score Control',
+  pageTitle: 'ควบคุมคะแนนสด',
 });
 
 const params = new URLSearchParams(window.location.search);
 let selectedMatchId = params.get('matchId') || '';
 let unsubMatch = null;
 let unsubEvents = null;
+let bindSeq = 0;
 let currentMatch = null;
+let teamsList = [];
+let tournamentsList = [];
 
 const matchSelect = qs('#score-match-select');
+const emptyBanner = qs('#score-empty-banner');
+const quickMatchForm = qs('#quick-match-form');
+const quickMatchFallback = qs('#quick-match-fallback');
+
+function syncEmptyBanner(matchCount) {
+  if (!emptyBanner) return;
+  const noMatches = matchCount === 0;
+  emptyBanner.hidden = !noMatches;
+  if (!noMatches) return;
+
+  const countEl = qs('#score-team-count');
+  if (countEl) countEl.textContent = String(teamsList.length);
+
+  const hasTwoTeams = teamsList.length >= 2;
+  if (quickMatchForm) quickMatchForm.hidden = !hasTwoTeams;
+  if (quickMatchFallback) quickMatchFallback.hidden = hasTwoTeams;
+
+  if (hasTwoTeams) {
+    const selA = qs('#qm-team-a');
+    const selB = qs('#qm-team-b');
+    const opts = teamsList
+      .map((t) => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.name)}</option>`)
+      .join('');
+    if (selA) {
+      const prevA = selA.value;
+      selA.innerHTML = opts;
+      selA.value = prevA && teamsList.some((t) => t.id === prevA) ? prevA : teamsList[0].id;
+    }
+    if (selB) {
+      const prevB = selB.value;
+      selB.innerHTML = opts;
+      selB.value = prevB && teamsList.some((t) => t.id === prevB) ? prevB : teamsList[1].id;
+    }
+  }
+}
+
+let lastMatchesCount = 0;
+subscribeCollection('tournaments', (items) => {
+  tournamentsList = items;
+});
+
+subscribeCollection('teams', (items) => {
+  teamsList = items;
+  syncEmptyBanner(lastMatchesCount);
+});
 
 subscribeCollection('matches', (items) => {
+  lastMatchesCount = items.length;
+  syncEmptyBanner(items.length);
   if (!matchSelect) return;
+
+  if (!items.length) {
+    matchSelect.innerHTML = `<option value="">-- ยังไม่มีคู่แข่งขัน (สร้างด้านบนหรือที่เมนูจัดการคู่แข่งขัน) --</option>`;
+    selectedMatchId = '';
+    bindMatch('');
+    return;
+  }
+
   const prev = selectedMatchId || matchSelect.value;
   matchSelect.innerHTML =
-    `<option value="">-- เลือกแมตช์ที่ต้องการควบคุมคะแนน --</option>` +
+    `<option value="">-- เลือกคู่แข่งขันที่ต้องการกดคะแนน --</option>` +
     items
       .map(
         (m) =>
@@ -34,12 +92,88 @@ subscribeCollection('matches', (items) => {
       .join('');
 
   if (prev && items.some((x) => x.id === prev)) {
+    selectedMatchId = prev;
     matchSelect.value = prev;
     if (!currentMatch || currentMatch.id !== prev) bindMatch(prev);
-  } else if (!prev && items.length && !selectedMatchId) {
+  } else {
     selectedMatchId = items[0].id;
     matchSelect.value = selectedMatchId;
     bindMatch(selectedMatchId);
+  }
+});
+
+// 1-click Quick Match creation directly from Score Control page
+quickMatchForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const teamAId = qs('#qm-team-a')?.value;
+  const teamBId = qs('#qm-team-b')?.value;
+  if (!teamAId || !teamBId || teamAId === teamBId) {
+    return showToast({ title: 'เลือกทีมไม่ถูกต้อง', message: 'กรุณาเลือกทีม A และทีม B ที่ไม่ซ้ำกัน', type: 'warning' });
+  }
+  const tA = teamsList.find((t) => t.id === teamAId) || {};
+  const tB = teamsList.find((t) => t.id === teamBId) || {};
+  const tmt = tournamentsList[0] || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const nowTime = new Date().toTimeString().slice(0, 5);
+
+  const btn = qs('#qm-submit');
+  btn.disabled = true;
+  btn.textContent = 'กำลังสร้างคู่แข่งขัน...';
+  try {
+    const newId = await createRecord('matches', {
+      tournamentId: tmt.id || '',
+      tournamentName: tmt.name || '',
+      teamAId,
+      teamAName: tA.name || 'ทีม A',
+      teamAShort: tA.shortName || tA.name || 'TEAM A',
+      teamAColor: tA.color || '#2563eb',
+      teamALogo: tA.logoUrl || '',
+      teamBId,
+      teamBName: tB.name || 'ทีม B',
+      teamBShort: tB.shortName || tB.name || 'TEAM B',
+      teamBColor: tB.color || '#e11d48',
+      teamBLogo: tB.logoUrl || '',
+      matchDate: today,
+      matchTime: nowTime,
+      venue: tmt.venue || '',
+      court: 'สนาม 1',
+      referees: '',
+      liveStreamUrl: '',
+      bestOf: 5,
+      regularSetPoints: 25,
+      finalSetPoints: 15,
+      winBy: 2,
+      matchStatus: 'ongoing',
+      currentSet: 1,
+      scoreA: 0,
+      scoreB: 0,
+      setsWonA: 0,
+      setsWonB: 0,
+      setResults: [],
+      scoreRevision: 0,
+      sidesSwapped: false,
+    });
+    selectedMatchId = newId;
+    const url = new URL(window.location.href);
+    url.searchParams.set('matchId', newId);
+    window.history.replaceState({}, '', url);
+    updateBroadcastState(GLOBAL_SESSION_ID, { activeMatchId: newId }).catch(() => {});
+    bindMatch(newId);
+    showToast({
+      title: 'สร้างคู่แข่งขันและเปิดใช้งานแล้ว!',
+      message: `${tA.name} vs ${tB.name}`,
+      type: 'success',
+    });
+  } catch (err) {
+    showToast({
+      title: 'สร้างคู่แข่งขันไม่สำเร็จ',
+      message: err.message,
+      type: 'danger',
+      duration: 5000,
+    });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'สร้างคู่และเริ่มกดคะแนน';
   }
 });
 
@@ -53,24 +187,38 @@ matchSelect?.addEventListener('change', () => {
 });
 
 async function bindMatch(matchId) {
+  const mySeq = ++bindSeq;
   if (unsubMatch) { unsubMatch(); unsubMatch = null; }
   if (unsubEvents) { unsubEvents(); unsubEvents = null; }
   if (!matchId) {
     currentMatch = null;
     renderMatch(null);
+    renderEvents([]);
     return;
   }
 
-  unsubMatch = await subscribeDocument('matches', matchId, (m) => {
+  const uM = await subscribeDocument('matches', matchId, (m) => {
+    if (mySeq !== bindSeq) return;
     currentMatch = m;
     renderMatch(m);
   });
+  if (mySeq !== bindSeq) { uM(); return; }
+  unsubMatch = uM;
 
-  unsubEvents = await subscribeCollection(
+  // Query by matchId only and sort client-side so score history works even without composite indexes
+  const uE = await subscribeCollection(
     'scoreEvents',
-    (events) => renderEvents(events),
-    { where: [['matchId', '==', matchId]], orderBy: ['revision', 'desc'], limit: 25 }
+    (events) => {
+      if (mySeq !== bindSeq) return;
+      const sorted = [...events]
+        .sort((a, b) => (Number(b.revision) || 0) - (Number(a.revision) || 0))
+        .slice(0, 25);
+      renderEvents(sorted);
+    },
+    { where: [['matchId', '==', matchId]] }
   );
+  if (mySeq !== bindSeq) { uE(); return; }
+  unsubEvents = uE;
 }
 
 function renderMatch(m) {
@@ -89,18 +237,24 @@ function renderMatch(m) {
   const panelB = qs('#panel-team-b');
 
   if (!m) {
-    if (nameA) nameA.textContent = 'ยังไม่ได้เลือกแมตช์';
-    if (nameB) nameB.textContent = 'ยังไม่ได้เลือกแมตช์';
+    if (nameA) nameA.textContent = 'ยังไม่ได้เลือกคู่แข่งขัน';
+    if (nameB) nameB.textContent = 'ยังไม่ได้เลือกคู่แข่งขัน';
     if (valA) valA.textContent = '—';
     if (valB) valB.textContent = '—';
+    if (setsA) setsA.textContent = 'Sets Won: 0';
+    if (setsB) setsB.textContent = 'Sets Won: 0';
+    if (setNum) setNum.textContent = '— / 5';
+    if (revEl) revEl.textContent = 'Rev: 0';
+    if (callout) callout.innerHTML = '';
+    if (setHist) setHist.innerHTML = '';
     if (statusMatch) statusMatch.innerHTML = renderStatusPill('match', 'scheduled');
     return;
   }
 
   const calc = computeSetWinState(m);
   if (statusMatch) statusMatch.innerHTML = renderStatusPill('match', m.matchStatus || 'scheduled');
-  if (nameA) nameA.textContent = m.teamAName || 'Team A';
-  if (nameB) nameB.textContent = m.teamBName || 'Team B';
+  if (nameA) nameA.textContent = m.teamAName || 'ทีม A';
+  if (nameB) nameB.textContent = m.teamBName || 'ทีม B';
   if (valA) valA.textContent = String(m.scoreA ?? 0);
   if (valB) valB.textContent = String(m.scoreB ?? 0);
   if (setsA) setsA.textContent = `Sets Won: ${m.setsWonA ?? 0}`;
@@ -128,7 +282,7 @@ function renderMatch(m) {
       callout.innerHTML = `<span class="badge badge--warning">SET POINT: ${escapeHTML(wn)}</span>`;
     } else if (calc.canWinA || calc.canWinB) {
       const wn = calc.canWinA ? m.teamAName : m.teamBName;
-      callout.innerHTML = `<span class="badge badge--ready">SET COMPLETE: ${escapeHTML(wn)} (กด End Set)</span>`;
+      callout.innerHTML = `<span class="badge badge--ready">ครบคะแนนเซต: ${escapeHTML(wn)} (กดจบเซต)</span>`;
     } else {
       callout.innerHTML = '';
     }
@@ -138,7 +292,7 @@ function renderMatch(m) {
     const res = Array.isArray(m.setResults) ? m.setResults : [];
     setHist.innerHTML = res.length
       ? res
-          .map((s) => `<span class="badge badge--neutral tabular">Set ${s.set}: ${s.scoreA}-${s.scoreB}</span>`)
+          .map((s) => `<span class="badge badge--neutral tabular">เซต ${s.set}: ${s.scoreA}-${s.scoreB}</span>`)
           .join(' ')
       : '<span class="text-xs text-muted">ยังไม่มีเซตที่จบ</span>';
   }
@@ -166,11 +320,14 @@ function renderEvents(events) {
     .join('');
 }
 
-// Guard against rapid duplicate clicks
 let busy = false;
 async function runScoreOp(fn) {
   if (!selectedMatchId) {
-    showToast({ title: 'กรุณาเลือกแมตช์ก่อน', type: 'warning' });
+    showToast({
+      title: 'ยังไม่ได้เลือกคู่แข่งขัน',
+      message: 'กดสร้างคู่แข่งขันด้านบน หรือเลือกคู่ที่เมนูจัดการคู่แข่งขันก่อน',
+      type: 'warning',
+    });
     return;
   }
   if (busy) return;
@@ -197,7 +354,7 @@ qsa('[data-delta-team]').forEach((btn) => {
 qs('#btn-score-undo')?.addEventListener('click', () =>
   runScoreOp(async () => {
     await undoLastScoreEvent(selectedMatchId);
-    showToast({ title: 'Undo สำเร็จ', message: 'สร้าง compensating event ใหม่โดยไม่ลบประวัติเดิม', type: 'info' });
+    showToast({ title: 'ย้อนกลับคะแนนสำเร็จ', message: 'สร้างเหตุการณ์ย้อนกลับใหม่โดยไม่ลบประวัติเดิม', type: 'info' });
   })
 );
 
@@ -220,13 +377,11 @@ qsa('[data-set-action]').forEach((btn) => {
   });
 });
 
-// Separate Broadcast Status indicator
 subscribeDocument('broadcastSessions', GLOBAL_SESSION_ID, (s) => {
   const el = qs('#score-broadcast-status');
   if (el) el.innerHTML = renderStatusPill('broadcast', s?.broadcastStatus || 'offline');
 });
 
-// 1-click push current match to OBS overlay
 qs('#btn-score-push-obs')?.addEventListener('click', async () => {
   if (!selectedMatchId) return showToast({ title: 'กรุณาเลือกคู่แข่งขันก่อน', type: 'warning' });
   try {
@@ -237,7 +392,6 @@ qs('#btn-score-push-obs')?.addEventListener('click', async () => {
   }
 });
 
-// Optional keyboard shortcuts for fast scorekeeping
 document.addEventListener('keydown', (e) => {
   if (!qs('#score-hotkey-toggle')?.checked) return;
   const tag = document.activeElement?.tagName;

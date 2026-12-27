@@ -31,6 +31,29 @@
           </div>
         </div>
 
+        <div class="alert alert--warning" id="score-empty-banner" hidden>
+          <div class="alert__content" style="width:100%;">
+            <strong>ยังไม่มีคู่แข่งขันในหน้านี้ (ตอนนี้มีทีมในระบบ <span id="score-team-count">0</span> ทีม)</strong>
+            <p class="text-sm mt-1">การเพิ่มแค่ "ทีม" ยังไม่สร้างคู่แข่งขันครับ — เลือก 2 ทีมด้านล่างเพื่อสร้างคู่แข่งขันและเริ่มกดคะแนนได้เลย หรือไปที่หน้า <a class="auth-link" href="../admin/matches.html">จัดการคู่แข่งขัน</a></p>
+            <form id="quick-match-form" class="flex items-end gap-2 flex-wrap mt-3" hidden>
+              <div class="field" style="flex:1; min-width:170px;">
+                <label class="field__label" for="qm-team-a">ทีม A</label>
+                <select class="select" id="qm-team-a" required></select>
+              </div>
+              <div class="field" style="flex:1; min-width:170px;">
+                <label class="field__label" for="qm-team-b">ทีม B</label>
+                <select class="select" id="qm-team-b" required></select>
+              </div>
+              <button type="submit" class="btn btn-primary" id="qm-submit">สร้างคู่และเริ่มกดคะแนน</button>
+              <a href="../admin/matches.html" class="btn btn-secondary">ตั้งค่าละเอียด</a>
+            </form>
+            <div class="flex gap-2 mt-3" id="quick-match-fallback" hidden>
+              <a href="../admin/teams.html" class="btn btn-primary btn-sm">ไปเพิ่มทีมให้ครบ 2 ทีม</a>
+              <a href="../admin/matches.html" class="btn btn-secondary btn-sm">ไปหน้าจัดการคู่แข่งขัน</a>
+            </div>
+          </div>
+        </div>
+
         <section class="card">
           <div class="card__body flex items-center gap-3 flex-wrap justify-between">
             <div class="field" style="min-width: 260px; flex: 1;">
