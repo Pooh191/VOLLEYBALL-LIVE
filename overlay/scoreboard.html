@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Scoreboard Overlay — VOLLEYBALL LIVE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/overlay.css" />
+</head>
+<body>
+  <div class="ov-canvas">
+    <div class="ov-scorebug" id="ov-bug">
+      <div class="ov-scorebug__meta">
+        <span>VOLLEYBALL LIVE</span>
+        <span id="ov-set-label">SET 1</span>
+      </div>
+      <div class="ov-scorebug__rows">
+        <div class="ov-team-row">
+          <div class="ov-team-bar" id="ov-bar-a" style="background:#2563eb;"></div>
+          <div class="ov-team-name"><img id="ov-logo-a" hidden alt="" /><span id="ov-name-a">TEAM A</span></div>
+          <div class="ov-sets" id="ov-sets-a">0</div>
+          <div class="ov-points" id="ov-pts-a">0</div>
+        </div>
+        <div class="ov-team-row">
+          <div class="ov-team-bar" id="ov-bar-b" style="background:#e11d48;"></div>
+          <div class="ov-team-name"><img id="ov-logo-b" hidden alt="" /><span id="ov-name-b">TEAM B</span></div>
+          <div class="ov-sets" id="ov-sets-b">0</div>
+          <div class="ov-points" id="ov-pts-b">0</div>
+        </div>
+      </div>
+      <div class="ov-badge-strip" id="ov-alert-pill" hidden></div>
+    </div>
+
+    <div class="ov-announcement" id="ov-ann">
+      <span class="ov-announcement__tag">ประกาศ</span>
+      <div class="ov-announcement__text" id="ov-ann-text"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { computeSetWinState } from '../js/services/score-engine.js';
+    import { watchOverlayData } from '../js/modules/overlay-client.js';
+
+    let hideTimer = null;
+    watchOverlayData({
+      onBranding: () => {},
+      onMatch: (m) => {
+        if (!m) return;
+        document.getElementById('ov-set-label').textContent = `SET ${m.currentSet || 1}`;
+        document.getElementById('ov-name-a').textContent = m.teamAShort || m.teamAName || 'TEAM A';
+        document.getElementById('ov-name-b').textContent = m.teamBShort || m.teamBName || 'TEAM B';
+        document.getElementById('ov-bar-a').style.background = m.teamAColor || '#2563eb';
+        document.getElementById('ov-bar-b').style.background = m.teamBColor || '#e11d48';
+        document.getElementById('ov-sets-a').textContent = m.setsWonA ?? 0;
+        document.getElementById('ov-sets-b').textContent = m.setsWonB ?? 0;
+        document.getElementById('ov-pts-a').textContent = m.scoreA ?? 0;
+        document.getElementById('ov-pts-b').textContent = m.scoreB ?? 0;
+        const logoA = document.getElementById('ov-logo-a');
+        const logoB = document.getElementById('ov-logo-b');
+        if (m.teamALogo) { logoA.src = m.teamALogo; logoA.hidden = false; } else { logoA.hidden = true; }
+        if (m.teamBLogo) { logoB.src = m.teamBLogo; logoB.hidden = false; } else { logoB.hidden = true; }
+
+        const pill = document.getElementById('ov-alert-pill');
+        const calc = computeSetWinState(m);
+        if (m.matchStatus === 'completed') {
+          pill.textContent = `FINAL • ${m.winnerName || 'WINNER'}`;
+          pill.hidden = false;
+        } else if (calc.matchPointTeam) {
+          pill.textContent = 'MATCH POINT';
+          pill.hidden = false;
+        } else if (calc.setPointTeam) {
+          pill.textContent = 'SET POINT';
+          pill.hidden = false;
+        } else {
+          pill.hidden = true;
+        }
+      },
+      onSession: (s) => {
+        const ann = document.getElementById('ov-ann');
+        const txt = document.getElementById('ov-ann-text');
+        clearTimeout(hideTimer);
+        const a = s?.announcement;
+        if (a?.active && a.text && (!a.expiresAtMs || a.expiresAtMs > Date.now())) {
+          txt.textContent = a.text;
+          ann.style.setProperty('--ov-ann-color', a.color || '#f59e0b');
+          ann.classList.add('is-visible');
+          if (a.expiresAtMs) {
+            hideTimer = setTimeout(() => ann.classList.remove('is-visible'), Math.max(0, a.expiresAtMs - Date.now()));
+          }
+        } else {
+          ann.classList.remove('is-visible');
+        }
+      },
+    });
+  </script>
+</body>
+</html>

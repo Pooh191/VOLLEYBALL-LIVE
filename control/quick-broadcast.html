@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Broadcast (Student Mode) — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/control.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">Quick Broadcast สำหรับนักเรียน</h1>
+            <p class="page-header__desc">ทุกปุ่มส่งสถานะจริงไปยัง Firestore และ OBS Overlay ทันที โดยแยกสถานะการแข่งขันกับสตรีมออกจากกัน</p>
+          </div>
+          <div class="page-header__actions">
+            <a href="./score.html" class="btn btn-secondary">ไปหน้าควบคุมคะแนน</a>
+            <a href="./graphics.html" class="btn btn-primary">คัดลอกลิงก์ OBS Overlay</a>
+          </div>
+        </div>
+
+        <section class="status-strip">
+          <div class="status-tile">
+            <div style="flex:1;">
+              <div class="status-tile__label">เลือกแมตช์ที่ควบคุม</div>
+              <select class="select mt-2" id="qb-match-select" style="min-height:36px;"><option value="">กำลังโหลด...</option></select>
+            </div>
+          </div>
+          <div class="status-tile">
+            <div><div class="status-tile__label">Match Status</div><div class="text-xs text-muted">ไม่กระทบสตรีม</div></div>
+            <div id="qb-match-status"></div>
+          </div>
+          <div class="status-tile">
+            <div><div class="status-tile__label">Broadcast Status</div><div class="text-xs text-muted">ซิงก์ Overlay สด</div></div>
+            <div id="qb-broadcast-status"></div>
+          </div>
+        </section>
+
+        <div class="monitor-announcement-banner flex items-center justify-between gap-3 flex-wrap" id="qb-announcement-preview" hidden role="status" aria-live="polite">
+          <div><span class="badge badge--warning" style="margin-right:8px;">ON AIR</span><strong id="qb-announcement-text"></strong></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="qb-clear-announcement">ล้างประกาศ / กลับสกอร์บอร์ด</button>
+        </div>
+
+        <section aria-labelledby="qb-buttons-heading">
+          <h2 id="qb-buttons-heading" class="card__title" style="margin-bottom: 12px;">ปุ่มควบคุมด่วน 10 คำสั่งหลัก</h2>
+          <div class="quick-broadcast-grid">
+            <button type="button" class="quick-action-btn quick-action-btn--ready" data-qb-action="start_match"><span class="quick-action-btn__icon">▶</span><span><span class="quick-action-btn__label" style="display:block;">เริ่มการแข่งขัน</span><span class="quick-action-btn__hint">Match → Ongoing</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--warning" data-qb-action="pause_match"><span class="quick-action-btn__icon">⏸</span><span><span class="quick-action-btn__label" style="display:block;">พักการแข่งขัน</span><span class="quick-action-btn__hint">ไม่หยุดสตรีม</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--info" data-qb-action="please_wait"><span class="quick-action-btn__icon">⏳</span><span><span class="quick-action-btn__label" style="display:block;">รอสักครู่</span><span class="quick-action-btn__hint">แสดงป้ายรอ</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--info" data-qb-action="prepare_match"><span class="quick-action-btn__icon">🛠</span><span><span class="quick-action-btn__label" style="display:block;">เตรียมการแข่งขัน</span><span class="quick-action-btn__hint">Match → Preparing</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--warning" data-qb-action="set_break"><span class="quick-action-btn__icon">🔄</span><span><span class="quick-action-btn__label" style="display:block;">พักระหว่างเซต</span><span class="quick-action-btn__hint">ไม่ตัดสตรีม</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--ready" data-qb-action="resume_live"><span class="quick-action-btn__icon">📡</span><span><span class="quick-action-btn__label" style="display:block;">กลับมาถ่ายทอดสด</span><span class="quick-action-btn__hint">Broadcast → LIVE</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--danger" data-qb-action="tech_diff"><span class="quick-action-btn__icon">⚠</span><span><span class="quick-action-btn__label" style="display:block;">สัญญาณขัดข้อง</span><span class="quick-action-btn__hint">แจ้งเตือนผู้ชม</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--warning" data-qb-action="apology"><span class="quick-action-btn__icon">🙏</span><span><span class="quick-action-btn__label" style="display:block;">ขออภัยในความไม่สะดวก</span><span class="quick-action-btn__hint">แสดงประกาศ</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--info" data-qb-action="end_match"><span class="quick-action-btn__icon">🏁</span><span><span class="quick-action-btn__label" style="display:block;">จบการแข่งขัน</span><span class="quick-action-btn__hint">Confirm • ไม่ตัดสตรีม</span></span></button>
+            <button type="button" class="quick-action-btn quick-action-btn--danger" data-qb-action="end_broadcast"><span class="quick-action-btn__icon">■</span><span><span class="quick-action-btn__label" style="display:block;">จบการถ่ายทอดสด</span><span class="quick-action-btn__hint">Confirm • End Session</span></span></button>
+          </div>
+        </section>
+
+        <section class="grid-asymmetric">
+          <div class="card">
+            <div class="card__header"><h2 class="card__title">ข้อความประกาศสำเร็จรูป (11 Presets)</h2></div>
+            <div class="card__body"><div class="preset-grid" id="qb-preset-grid"></div></div>
+          </div>
+          <div class="card">
+            <div class="card__header"><h2 class="card__title">Custom Announcement</h2></div>
+            <div class="card__body flex gap-3" style="flex-direction: column;">
+              <div class="field"><label class="field__label" for="qb-custom-text">ข้อความประกาศ</label><textarea class="textarea" id="qb-custom-text" placeholder="พิมพ์ข้อความที่ต้องการแสดง..."></textarea></div>
+              <div class="grid-2">
+                <div class="field"><label class="field__label" for="qb-custom-color">สีแถบประกาศ</label><input type="color" id="qb-custom-color" value="#f59e0b" /></div>
+                <div class="field"><label class="field__label" for="qb-custom-duration">เวลาแสดง (วินาที, 0 = ค้างไว้)</label><input class="input tabular" id="qb-custom-duration" type="number" min="0" max="300" value="10" /></div>
+              </div>
+              <button type="button" class="btn btn-primary btn-block" id="qb-send-custom">ส่งข้อความขึ้น Overlay</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/quick-broadcast-page.js"></script>
+</body>
+</html>

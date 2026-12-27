@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จัดการแมตช์ — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">จัดการแมตช์การแข่งขัน (Matches)</h1>
+            <p class="page-header__desc">สร้างตารางแข่งขันและส่งตรงไปยังหน้า Score Control และ Live Overlay</p>
+          </div>
+        </div>
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">สร้าง / แก้ไขแมตช์</h2></div>
+          <form class="card__body grid-3" id="match-form">
+            <div class="field"><label class="field__label" for="m-tournament">รายการแข่งขัน</label><select class="select" id="m-tournament"><option value="">-- เลือกรายการ --</option></select></div>
+            <div class="field"><label class="field__label" for="m-team-a">ทีม A *</label><select class="select" id="m-team-a" required></select></div>
+            <div class="field"><label class="field__label" for="m-team-b">ทีม B *</label><select class="select" id="m-team-b" required></select></div>
+            <div class="field"><label class="field__label" for="m-date">วันที่แข่งขัน</label><input class="input" id="m-date" type="date" /></div>
+            <div class="field"><label class="field__label" for="m-time">เวลา</label><input class="input" id="m-time" type="time" /></div>
+            <div class="field"><label class="field__label" for="m-status">สถานะแมตช์</label><select class="select" id="m-status"><option value="scheduled">รอแข่งขัน</option><option value="preparing">กำลังเตรียมสนาม</option><option value="ready">พร้อมแข่งขัน</option><option value="ongoing">กำลังแข่งขัน</option><option value="paused">พักการแข่งขัน</option><option value="set_break">พักระหว่างเซต</option><option value="completed">จบการแข่งขัน</option><option value="cancelled">ยกเลิก</option></select></div>
+            <div class="field"><label class="field__label" for="m-venue">สถานที่</label><input class="input" id="m-venue" /></div>
+            <div class="field"><label class="field__label" for="m-court">สนาม (Court)</label><input class="input" id="m-court" placeholder="เช่น สนาม 1" /></div>
+            <div class="field"><label class="field__label" for="m-referees">กรรมการ</label><input class="input" id="m-referees" /></div>
+            <div class="field"><label class="field__label" for="m-best-of">รูปแบบเซต (Best of)</label><select class="select" id="m-best-of"><option value="5">Best of 5</option><option value="3">Best of 3</option></select></div>
+            <div class="field"><label class="field__label" for="m-reg-pts">คะแนนเซตปกติ</label><input class="input tabular" id="m-reg-pts" type="number" value="25" min="5" /></div>
+            <div class="field"><label class="field__label" for="m-final-pts">คะแนนเซตตัดสิน</label><input class="input tabular" id="m-final-pts" type="number" value="15" min="5" /></div>
+            <div class="field" style="grid-column: 1 / -1;"><label class="field__label" for="m-stream-url">ลิงก์ YouTube Live / Embed URL (ถ้ามี — ไม่ใส่ Stream Key)</label><input class="input" id="m-stream-url" type="url" placeholder="https://www.youtube.com/watch?v=..." /></div>
+            <div class="flex gap-2" style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-primary" id="m-submit">สร้างแมตช์การแข่งขัน</button>
+              <button type="button" class="btn btn-secondary" id="m-cancel" hidden>ยกเลิก</button>
+            </div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">ตารางแมตช์ทั้งหมด</h2></div>
+          <div class="card__body">
+            <div id="matches-empty" class="empty-state"><div class="empty-state__title">ยังไม่มีแมตช์</div></div>
+            <div class="table-wrap" id="matches-table-wrap" hidden>
+              <table class="table">
+                <thead><tr><th>วัน/เวลา</th><th>คู่แข่งขัน</th><th>คะแนน (เซต)</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+                <tbody id="matches-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/matches-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+/* ==========================================================================
+   VOLLEYBALL LIVE — OBS Browser Source Overlays (1920 × 1080 Transparent)
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'IBM Plex Sans Thai', 'Chakra Petch', sans-serif;
+  color: #f8fafc;
+}
+
+.ov-canvas {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+/* Main Scoreboard Bug (Top-Left Broadcast Position) */
+.ov-scorebug {
+  position: absolute;
+  top: 48px;
+  left: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.55));
+}
+
+.ov-scorebug__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  padding: 6px 16px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(90deg, var(--brand-primary, #0ea5e9), var(--brand-secondary, #6366f1));
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ov-scorebug__rows {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0 12px 12px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 15, 28, 0.92);
+}
+
+.ov-team-row {
+  display: grid;
+  grid-template-columns: 10px 300px 72px 92px;
+  align-items: center;
+  height: 62px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ov-team-row:last-child { border-bottom: 0; }
+
+.ov-team-bar { height: 100%; }
+
+.ov-team-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-team-name img {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.ov-sets {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-points {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.14);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 38px;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-badge-strip {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: #ef4444;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  animation: ov-pulse 1.5s infinite;
+}
+
+@keyframes ov-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+/* Announcement Lower Third */
+.ov-announcement {
+  position: absolute;
+  left: 96px;
+  right: 96px;
+  bottom: 72px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 36px;
+  border-radius: 16px;
+  border-left: 10px solid var(--ov-ann-color, #f59e0b);
+  background: rgba(10, 15, 28, 0.94);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  transform: translateY(40px);
+  opacity: 0;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+}
+
+.ov-announcement.is-visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.ov-announcement__tag {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--ov-ann-color, #f59e0b);
+  color: #0f172a;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ov-announcement__text {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Fullscreen Slate (Starting Soon, Winner, Ending) */
+.ov-slate {
+  width: 1920px;
+  height: 1080px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 80px;
+  background:
+    radial-gradient(1000px 520px at 80% 10%, rgba(14, 165, 233, 0.25), transparent 65%),
+    radial-gradient(900px 480px at 20% 90%, rgba(99, 102, 241, 0.25), transparent 65%),
+    linear-gradient(160deg, #060a14, #0f172a 60%, #091020);
+}
+
+.ov-slate__kicker {
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.2);
+  border: 2px solid var(--brand-primary, #0ea5e9);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ov-slate__title {
+  margin: 28px 0 16px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 92px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.ov-slate__sub {
+  font-size: 34px;
+  color: #cbd5e1;
+  max-width: 1200px;
+}
+
+.ov-matchup {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  margin-top: 48px;
+}
+
+.ov-matchup__team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 42px;
+  font-weight: 700;
+}
+
+.ov-matchup__vs {
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 36px;
+  color: #94a3b8;
+}
+
+.ov-set-chips {
+  display: flex;
+  gap: 16px;
+  margin-top: 36px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ov-set-chip {
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

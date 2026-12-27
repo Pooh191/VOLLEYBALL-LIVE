@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สถานะและควบคุม OBS — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/control.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">สถานะและการควบคุม OBS Studio</h1>
+            <p class="page-header__desc">เชื่อมต่อผ่านโปรแกรม Local Bridge ภายในเครื่อง (<code>bridge/start-bridge.bat</code>)</p>
+          </div>
+          <div class="page-header__actions">
+            <div id="obs-broadcast-status"></div>
+            <button type="button" class="btn btn-secondary" id="btn-obs-refresh">รีเฟรชสถานะ</button>
+            <a href="./scenes.html" class="btn btn-primary">จัดการฉาก (Scene)</a>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title">1. ตั้งค่าเชื่อมต่อ Local Bridge &amp; OBS WebSocket</h2>
+              <p class="card__subtitle">ข้อมูล Token และรหัสผ่านนี้เก็บเฉพาะบนเครื่องนี้เท่านั้น ไม่ส่งขึ้น Firebase</p>
+            </div>
+            <span class="badge badge--neutral" id="bridge-health-badge">กำลังตรวจหา Bridge...</span>
+          </div>
+          <form class="card__body grid-3" id="obs-connect-form">
+            <div class="field">
+              <label class="field__label" for="bridge-url">Bridge URL (ในเครื่อง)</label>
+              <input class="input mono" id="bridge-url" type="url" value="http://127.0.0.1:4456" required />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label class="field__label" for="bridge-token">Bridge Token (คัดลอกจากหน้าต่าง start-bridge.bat)</label>
+              <input class="input mono" id="bridge-token" type="password" placeholder="วาง Token จากหน้าต่างดำของ Bridge..." required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="obs-host">OBS Host</label>
+              <input class="input mono" id="obs-host" type="text" value="127.0.0.1" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="obs-port">OBS Port</label>
+              <input class="input mono" id="obs-port" type="number" value="4455" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="obs-password">OBS Server Password (ถ้าตั้งไว้)</label>
+              <input class="input" id="obs-password" type="password" placeholder="เว้นว่างได้ถ้าไม่ได้เปิด Auth" />
+            </div>
+            <div class="flex items-center gap-3 flex-wrap" style="grid-column: 1 / -1;">
+              <label class="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" id="obs-remember" checked style="accent-color:var(--brand-primary);" />
+                <span>จำค่าไว้ในเครื่องนี้เพื่อให้ Bridge เชื่อมต่ออัตโนมัติ</span>
+              </label>
+              <button type="submit" class="btn btn-primary" id="btn-obs-connect">เชื่อมต่อ OBS</button>
+              <button type="button" class="btn btn-secondary" id="btn-obs-disconnect" hidden>ตัดการเชื่อมต่อ</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="kpi-grid" aria-label="สถานะ OBS สด">
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span>การเชื่อมต่อ OBS</span></div>
+            <div class="kpi-card__value" id="obs-val-conn" style="font-size: 1.4rem;">ยังไม่เชื่อมต่อ</div>
+            <div class="kpi-card__foot mono" id="obs-val-ver">Version: -</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span>ฉากปัจจุบัน (Current Scene)</span></div>
+            <div class="kpi-card__value" id="obs-val-scene" style="font-size: 1.35rem;">—</div>
+            <div class="kpi-card__foot" id="obs-val-updated">อัปเดตล่าสุด: -</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span>สถานะสตรีม</span></div>
+            <div class="kpi-card__value" id="obs-val-stream" style="font-size: 1.4rem;">หยุดอยู่</div>
+            <div class="kpi-card__foot mono" id="obs-val-stream-time">00:00:00</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span>สถานะบันทึกวิดีโอ</span></div>
+            <div class="kpi-card__value" id="obs-val-record" style="font-size: 1.4rem;">หยุดอยู่</div>
+            <div class="kpi-card__foot mono" id="obs-val-record-time">00:00:00</div>
+          </article>
+        </section>
+
+        <div class="alert alert--danger" id="obs-error-box" hidden>
+          <div class="alert__content">
+            <strong>แจ้งเตือนจาก OBS / Bridge</strong>
+            <span id="obs-error-text"></span>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">2. คำสั่งควบคุม OBS โดยตรง</h2></div>
+          <div class="card__body flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-success" id="btn-start-stream">เริ่มถ่ายทอดสด (Start Stream)</button>
+            <button type="button" class="btn btn-danger" id="btn-stop-stream">หยุดถ่ายทอดสด (Stop Stream)</button>
+            <button type="button" class="btn btn-secondary" id="btn-start-record">เริ่มบันทึกวิดีโอ</button>
+            <button type="button" class="btn btn-secondary" id="btn-stop-record">หยุดบันทึกวิดีโอ</button>
+            <button type="button" class="btn btn-secondary" id="btn-refresh-browser">รีเฟรช Overlay ทั้งหมดใน OBS</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title">3. สลับฉากด่วน (OBS Scenes)</h2>
+              <p class="card__subtitle" id="obs-scenes-subtitle">เมื่อเชื่อมต่อแล้ว จะแสดงรายการฉากจริงจาก OBS ของคุณ</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-seed-scenes">สร้างฉากมาตรฐาน 12 ฉากใน OBS</button>
+          </div>
+          <div class="card__body">
+            <div class="scene-grid" id="obs-scene-grid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/obs-page.js"></script>
+</body>
+</html>

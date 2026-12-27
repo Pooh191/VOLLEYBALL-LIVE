@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom Branding &amp; Settings — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">สี โลโก้ ผู้สนับสนุน และตั้งค่าเว็บ</h1>
+            <p class="page-header__desc">ปรับแต่งสีหลัก สีรอง สีเน้น สีทีม ฟอนต์ และโลโก้ผู้สนับสนุน บันทึกลง Firestore เพื่อซิงก์ทุกหน้าและ OBS Overlay ทันที</p>
+          </div>
+          <div class="page-header__actions">
+            <button type="button" class="btn btn-secondary" id="btn-reset-brand">รีเซ็ตค่าเริ่มต้น</button>
+            <button type="button" class="btn btn-primary" id="btn-save-brand-notice">บันทึกการตั้งค่าทั้งหมด</button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card__header">
+            <h2 class="card__title">เลือก Graphic Theme Preset</h2>
+          </div>
+          <div class="card__body">
+            <div class="swatch-bar">
+              <button type="button" class="theme-preset-btn" data-graphic-preset="broadcast-sky">
+                <span class="theme-preset-dot" style="background:#0ea5e9;"></span>Broadcast Sky
+              </button>
+              <button type="button" class="theme-preset-btn" data-graphic-preset="arena-crimson">
+                <span class="theme-preset-dot" style="background:#ef4444;"></span>Arena Crimson
+              </button>
+              <button type="button" class="theme-preset-btn" data-graphic-preset="emerald-court">
+                <span class="theme-preset-dot" style="background:#10b981;"></span>Emerald Court
+              </button>
+              <button type="button" class="theme-preset-btn" data-graphic-preset="royal-gold">
+                <span class="theme-preset-dot" style="background:#6366f1;"></span>Royal Gold
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid-asymmetric">
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h2 class="card__title">กำหนดสีประจำรายการและฟอนต์</h2>
+                <p class="card__subtitle">การเปลี่ยนแปลงจะอัปเดตทั้งเว็บไซต์ทันทีและบันทึกเป็น UI Preference ในเบราว์เซอร์</p>
+              </div>
+            </div>
+            <div class="card__body grid-2">
+              <div class="field">
+                <label class="field__label" for="brand-primary">Primary Color</label>
+                <div class="color-picker-row">
+                  <input type="color" id="brand-primary" value="#0ea5e9" />
+                  <input class="input" id="brand-primary-hex" type="text" value="#0ea5e9" aria-label="Primary color HEX" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="brand-secondary">Secondary Color</label>
+                <div class="color-picker-row">
+                  <input type="color" id="brand-secondary" value="#6366f1" />
+                  <input class="input" id="brand-secondary-hex" type="text" value="#6366f1" aria-label="Secondary color HEX" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="brand-accent">Accent Color</label>
+                <div class="color-picker-row">
+                  <input type="color" id="brand-accent" value="#f59e0b" />
+                  <input class="input" id="brand-accent-hex" type="text" value="#f59e0b" aria-label="Accent color HEX" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="brand-font">Typography Font</label>
+                <select class="select" id="brand-font">
+                  <option value="IBM Plex Sans Thai">IBM Plex Sans Thai (Default)</option>
+                  <option value="Noto Sans Thai">Noto Sans Thai</option>
+                  <option value="Chakra Petch">Chakra Petch (Sport Display)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field__label" for="brand-team-a">Team A Default Color</label>
+                <div class="color-picker-row">
+                  <input type="color" id="brand-team-a" value="#2563eb" />
+                  <input class="input" id="brand-team-a-hex" type="text" value="#2563eb" aria-label="Team A color HEX" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field__label" for="brand-team-b">Team B Default Color</label>
+                <div class="color-picker-row">
+                  <input type="color" id="brand-team-b" value="#e11d48" />
+                  <input class="input" id="brand-team-b-hex" type="text" value="#e11d48" aria-label="Team B color HEX" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <h2 class="card__title">ตัวอย่างการแสดงผล Branding</h2>
+            </div>
+            <div class="card__body flex gap-4" style="flex-direction: column;">
+              <div class="branding-preview-card">
+                <span class="badge badge--phase">BROADCAST GRAPHIC PREVIEW</span>
+                <h3 style="margin-top: 10px;">VOLLEYBALL LIVE THEME</h3>
+                <p class="text-sm text-muted mt-2">ตัวอย่างแถบสีสกอร์บอร์ดและปุ่มสำคัญตามสีที่คุณกำหนด</p>
+                <div class="flex gap-2 mt-4 flex-wrap">
+                  <span class="badge" style="background:var(--team-a-color); color:#fff;">TEAM A COLOR</span>
+                  <span class="badge" style="background:var(--team-b-color); color:#fff;">TEAM B COLOR</span>
+                  <span class="badge" style="background:var(--brand-accent); color:#0f172a;">ACCENT</span>
+                </div>
+                <div class="flex gap-2 mt-4">
+                  <button type="button" class="btn btn-primary btn-sm">Primary Action</button>
+                  <button type="button" class="btn btn-secondary btn-sm">Secondary Action</button>
+                </div>
+              </div>
+              <div class="card" style="box-shadow:none; background:var(--bg-input);">
+                <div class="card__body flex gap-2" style="flex-direction:column;">
+                  <strong class="text-sm">โลโก้ผู้สนับสนุน (ใส่ลิงก์รูปภาพ — แสดงหน้าเว็บผู้ชม)</strong>
+                  <input class="input" id="brand-sponsor-1" type="url" placeholder="ลิงก์โลโก้ผู้สนับสนุน 1 (https://...)" />
+                  <input class="input" id="brand-sponsor-2" type="url" placeholder="ลิงก์โลโก้ผู้สนับสนุน 2 (https://...)" />
+                  <input class="input" id="brand-sponsor-3" type="url" placeholder="ลิงก์โลโก้ผู้สนับสนุน 3 (https://...)" />
+                  <input class="input" id="brand-sponsor-4" type="url" placeholder="ลิงก์โลโก้ผู้สนับสนุน 4 (https://...)" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/settings-page.js"></script>
+</body>
+</html>

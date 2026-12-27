@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Winner Overlay — VOLLEYBALL LIVE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/overlay.css" />
+</head>
+<body>
+  <div class="ov-slate">
+    <span class="ov-slate__kicker">MATCH WINNER</span>
+    <h1 class="ov-slate__title" id="ov-winner">WINNER</h1>
+    <p class="ov-slate__sub" id="ov-scoreline"></p>
+    <div class="ov-set-chips" id="ov-sets"></div>
+  </div>
+  <script type="module">
+    import { watchOverlayData } from '../js/modules/overlay-client.js';
+    watchOverlayData({
+      onBranding: () => {},
+      onMatch: (m) => {
+        if (!m) return;
+        document.getElementById('ov-winner').textContent = m.winnerName || (m.setsWonA > m.setsWonB ? m.teamAName : m.teamBName) || 'WINNER';
+        document.getElementById('ov-scoreline').textContent = `${m.teamAName} ${m.setsWonA ?? 0} - ${m.setsWonB ?? 0} ${m.teamBName}`;
+        const host = document.getElementById('ov-sets');
+        host.innerHTML = (m.setResults || [])
+          .map((s) => `<span class="ov-set-chip">SET ${s.set}: ${s.scoreA}-${s.scoreB}</span>`)
+          .join('');
+      },
+    });
+  </script>
+</body>
+</html>

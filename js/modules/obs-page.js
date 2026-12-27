@@ -1,0 +1,259 @@
+import { initAppShell } from '../components/shell.js';
+import { showConfirmDialog } from '../components/modal.js';
+import { renderStatusPill } from '../components/status-pill.js';
+import { showToast } from '../components/toast.js';
+import { STANDARD_SCENES } from '../core/config.js';
+import { GLOBAL_SESSION_ID, updateBroadcastState } from '../services/broadcast-service.js';
+import { loadBridgeConfig, obsBridge, saveBridgeConfig } from '../services/obs-bridge-client.js';
+import { escapeHTML, qs, qsa } from '../utils/dom.js';
+
+initAppShell({
+  section: 'control',
+  activeId: 'control-obs',
+  pageTitle: 'สถานะและควบคุม OBS',
+});
+
+const savedCfg = loadBridgeConfig();
+qs('#bridge-url').value = savedCfg.url;
+qs('#bridge-token').value = savedCfg.token;
+
+let pollTimer = null;
+let lastStatus = null;
+
+function renderStatus(s) {
+  lastStatus = s;
+  const connEl = qs('#obs-val-conn');
+  const verEl = qs('#obs-val-ver');
+  const sceneEl = qs('#obs-val-scene');
+  const updEl = qs('#obs-val-updated');
+  const streamEl = qs('#obs-val-stream');
+  const streamTime = qs('#obs-val-stream-time');
+  const recEl = qs('#obs-val-record');
+  const recTime = qs('#obs-val-record-time');
+  const castPill = qs('#obs-broadcast-status');
+  const errBox = qs('#obs-error-box');
+  const errText = qs('#obs-error-text');
+  const discBtn = qs('#btn-obs-disconnect');
+
+  if (!s) return;
+  if (connEl) connEl.textContent = s.connected ? 'เชื่อมต่อแล้ว' : s.connecting ? 'กำลังเชื่อมต่อ...' : 'ยังไม่เชื่อมต่อ';
+  if (verEl) verEl.textContent = s.obsVersion ? `OBS v${s.obsVersion}` : `Target: ${s.host || '127.0.0.1'}:${s.port || 4455}`;
+  if (sceneEl) sceneEl.textContent = s.currentScene || '—';
+  if (updEl) updEl.textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}`;
+  if (streamEl) streamEl.textContent = s.streaming ? 'กำลังไลฟ์สด' : 'หยุดอยู่';
+  if (streamTime) streamTime.textContent = s.streamTimecode || '00:00:00';
+  if (recEl) recEl.textContent = s.recording ? 'กำลังบันทึก' : 'หยุดอยู่';
+  if (recTime) recTime.textContent = s.recordTimecode || '00:00:00';
+  if (discBtn) discBtn.hidden = !s.connected;
+  if (castPill) castPill.innerHTML = renderStatusPill('broadcast', s.streaming ? 'live' : s.connected ? 'paused' : 'offline');
+
+  if (errBox && errText) {
+    errBox.hidden = !s.lastError;
+    errText.textContent = s.lastError || '';
+  }
+
+  renderScenes(s.connected && s.scenes?.length ? s.scenes : null, s.currentScene);
+}
+
+function renderScenes(realScenes, activeScene) {
+  const host = qs('#obs-scene-grid');
+  const sub = qs('#obs-scenes-subtitle');
+  if (!host) return;
+
+  if (realScenes) {
+    if (sub) sub.textContent = `ฉากจริงจาก OBS Studio (${realScenes.length} ฉาก) — กดเพื่อสลับภาพทันที`;
+    host.innerHTML = realScenes
+      .map(
+        (name) => `
+      <button type="button" class="scene-card ${name === activeScene ? 'is-active' : ''}" data-live-scene="${escapeHTML(name)}">
+        <div class="scene-card__thumb">${name === activeScene ? 'ON AIR' : 'SCENE'}</div>
+        <div class="scene-card__name">${escapeHTML(name)}</div>
+        <span class="text-xs text-muted">${name === activeScene ? 'กำลังออกอากาศ' : 'กดเพื่อสลับฉาก'}</span>
+      </button>`
+      )
+      .join('');
+
+    qsa('[data-live-scene]', host).forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          const res = await obsBridge.switchScene(btn.dataset.liveScene);
+          renderStatus(res.obs);
+          updateBroadcastState(GLOBAL_SESSION_ID, { activeScene: btn.dataset.liveScene }).catch(() => {});
+          showToast({ title: 'สลับฉาก OBS แล้ว', message: btn.dataset.liveScene, type: 'success', duration: 2000 });
+        } catch (err) {
+          showToast({ title: 'สลับฉากไม่สำเร็จ', message: err.message, type: 'danger' });
+        }
+      });
+    });
+  } else {
+    if (sub) sub.textContent = 'ยังไม่ได้เชื่อมต่อ OBS — ด้านล่างคือตัวอย่าง 12 ฉากมาตรฐาน (กด "สร้างฉากมาตรฐาน 12 ฉาก" หลังเชื่อมต่อได้)';
+    host.innerHTML = STANDARD_SCENES.map(
+      (s) => `
+      <div class="scene-card" style="opacity:0.75; cursor:default;">
+        <div class="scene-card__thumb">${escapeHTML(s.id.toUpperCase())}</div>
+        <div class="scene-card__name">${escapeHTML(s.name)}</div>
+        <span class="text-xs text-muted">${escapeHTML(s.note)}</span>
+      </div>`
+    ).join('');
+  }
+}
+
+async function checkBridge(refreshObs = false) {
+  const badge = qs('#bridge-health-badge');
+  try {
+    await obsBridge.health();
+    if (badge) {
+      badge.className = 'badge badge--ready';
+      badge.textContent = 'พบโปรแกรม Bridge แล้ว';
+    }
+    const cfg = loadBridgeConfig();
+    if (cfg.token) {
+      const res = await obsBridge.status(refreshObs);
+      renderStatus(res.obs);
+    }
+  } catch (err) {
+    if (badge) {
+      badge.className = 'badge badge--warning';
+      badge.textContent = 'ยังไม่พบ Bridge';
+    }
+    if (lastStatus) {
+      renderStatus({ ...lastStatus, connected: false, lastError: err.message });
+    }
+  }
+}
+
+renderScenes(null, null);
+checkBridge(false);
+pollTimer = setInterval(() => {
+  if (document.visibilityState === 'visible') checkBridge(true);
+}, 3000);
+window.addEventListener('beforeunload', () => clearInterval(pollTimer));
+
+qs('#obs-connect-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  saveBridgeConfig({
+    url: qs('#bridge-url').value,
+    token: qs('#bridge-token').value,
+  });
+  const btn = qs('#btn-obs-connect');
+  btn.disabled = true;
+  btn.textContent = 'กำลังเชื่อมต่อ...';
+  try {
+    const res = await obsBridge.connectObs({
+      host: qs('#obs-host').value.trim(),
+      port: Number(qs('#obs-port').value) || 4455,
+      password: qs('#obs-password').value,
+      remember: qs('#obs-remember').checked,
+    });
+    renderStatus(res.obs);
+    qs('#obs-password').value = '';
+    showToast({ title: 'เชื่อมต่อ OBS Studio สำเร็จ!', message: `ฉากปัจจุบัน: ${res.obs.currentScene || '-'}`, type: 'success' });
+  } catch (err) {
+    showToast({ title: 'เชื่อมต่อไม่สำเร็จ', message: err.message, type: 'danger', duration: 6000 });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'เชื่อมต่อ OBS';
+  }
+});
+
+qs('#btn-obs-disconnect')?.addEventListener('click', async () => {
+  try {
+    const res = await obsBridge.disconnectObs();
+    renderStatus(res.obs);
+    showToast({ title: 'ตัดการเชื่อมต่อ OBS แล้ว', type: 'info' });
+  } catch (err) {
+    showToast({ title: 'เกิดข้อผิดพลาด', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-obs-refresh')?.addEventListener('click', () => checkBridge(true));
+
+qs('#btn-start-stream')?.addEventListener('click', async () => {
+  const ok = await showConfirmDialog({
+    title: 'ยืนยันเริ่มถ่ายทอดสด (Start Stream)?',
+    message: 'OBS จะเริ่มส่งสัญญาณไปยังปลายทางสตรีมที่คุณตั้งค่าไว้ทันที',
+    confirmText: 'เริ่มถ่ายทอดสด',
+    tone: 'primary',
+  });
+  if (!ok) return;
+  try {
+    const res = await obsBridge.startStream();
+    renderStatus(res.obs);
+    updateBroadcastState(GLOBAL_SESSION_ID, { broadcastStatus: 'live' }).catch(() => {});
+    showToast({ title: 'เริ่มถ่ายทอดสดแล้ว!', type: 'success' });
+  } catch (err) {
+    showToast({ title: 'เริ่มถ่ายทอดสดไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-stop-stream')?.addEventListener('click', async () => {
+  const ok = await showConfirmDialog({
+    title: 'ยืนยันหยุดถ่ายทอดสด (Stop Stream)?',
+    message: 'การหยุดสตรีมจะตัดสัญญาณของผู้ชมทุกคนทันที',
+    confirmText: 'ยืนยันหยุดถ่ายทอดสด',
+    tone: 'danger',
+  });
+  if (!ok) return;
+  try {
+    const res = await obsBridge.stopStream();
+    renderStatus(res.obs);
+    updateBroadcastState(GLOBAL_SESSION_ID, { broadcastStatus: 'ended' }).catch(() => {});
+    showToast({ title: 'หยุดถ่ายทอดสดแล้ว', type: 'warning' });
+  } catch (err) {
+    showToast({ title: 'หยุดสตรีมไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-start-record')?.addEventListener('click', async () => {
+  try {
+    const res = await obsBridge.startRecord();
+    renderStatus(res.obs);
+    showToast({ title: 'เริ่มบันทึกวิดีโอแล้ว', type: 'success' });
+  } catch (err) {
+    showToast({ title: 'ไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-stop-record')?.addEventListener('click', async () => {
+  try {
+    const res = await obsBridge.stopRecord();
+    renderStatus(res.obs);
+    showToast({ title: 'หยุดบันทึกวิดีโอแล้ว', type: 'info' });
+  } catch (err) {
+    showToast({ title: 'ไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-refresh-browser')?.addEventListener('click', async () => {
+  try {
+    const res = await obsBridge.refreshBrowserSource();
+    showToast({
+      title: 'รีเฟรช Overlay ใน OBS แล้ว',
+      message: res.refreshed?.length ? res.refreshed.join(', ') : 'ไม่พบ Browser Source ใน OBS',
+      type: 'success',
+    });
+  } catch (err) {
+    showToast({ title: 'ไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});
+
+qs('#btn-seed-scenes')?.addEventListener('click', async () => {
+  const ok = await showConfirmDialog({
+    title: 'สร้างฉากมาตรฐาน 12 ฉากใน OBS?',
+    message: 'ระบบจะสร้างฉากที่ยังไม่มีใน OBS ให้ครบทั้ง 12 ฉาก (ไม่ลบฉากเดิมของคุณ)',
+    confirmText: 'สร้างฉากทันที',
+    tone: 'primary',
+  });
+  if (!ok) return;
+  try {
+    const res = await obsBridge.seedScenes(STANDARD_SCENES.map((s) => s.name));
+    renderStatus(res.obs);
+    showToast({
+      title: `สร้างเพิ่ม ${res.created?.length || 0} ฉากแล้ว`,
+      message: res.created?.length ? 'เปิดหน้า "จัดการฉาก" เพื่อเพิ่มกล้องและ Overlay ได้เลย' : 'มีฉากครบทั้งหมดอยู่แล้ว',
+      type: 'success',
+    });
+  } catch (err) {
+    showToast({ title: 'สร้างฉากไม่สำเร็จ', message: err.message, type: 'danger' });
+  }
+});

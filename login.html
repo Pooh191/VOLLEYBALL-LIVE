@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/global.css" />
+  <link rel="stylesheet" href="./css/auth.css" />
+</head>
+<body data-base=".">
+  <a class="skip-link" href="#login-panel">ข้ามไปยังฟอร์มเข้าสู่ระบบ</a>
+  <div class="auth-layout">
+    <section class="auth-visual" aria-label="ข้อมูลระบบและสิทธิ์การเข้าถึง">
+      <div>
+        <a class="brand-lockup" href="./index.html">
+          <img src="./assets/logos/volleyball-live-mark.svg" alt="" width="40" height="40" />
+          <span class="brand-lockup__text">
+            <span class="brand-lockup__title" style="color:#f8fafc;">VOLLEYBALL LIVE</span>
+            <span class="brand-lockup__sub" style="color:#94a3b8;">Broadcast &amp; Tournament System</span>
+          </span>
+        </a>
+        <h1 class="auth-visual__headline">ระบบจัดการแข่งขันและถ่ายทอดสดกีฬาวอลเลย์บอล</h1>
+        <p class="auth-visual__desc">
+          เข้าสู่ระบบด้วยบัญชี Firebase Authentication เพื่อจัดการทัวร์นาเมนต์ บันทึกคะแนนสด ควบคุมกราฟิก OBS และจัดการสิทธิ์ตามบทบาททั้ง 8 ตำแหน่ง
+        </p>
+        <div class="auth-role-list" id="auth-role-list"></div>
+      </div>
+      <div class="flex items-center justify-between gap-3 flex-wrap text-xs" style="color:#94a3b8;">
+        <span>ตรวจสอบสิทธิ์ทั้ง Frontend &amp; Firestore Security Rules</span>
+        <a href="./documentation/FIREBASE_SETUP_TH.md" target="_blank" rel="noopener" style="color:#38bdf8; font-weight:600;">คู่มือเชื่อม Firebase →</a>
+      </div>
+    </section>
+
+    <main id="login-panel" class="auth-panel">
+      <div class="auth-card">
+        <div class="flex items-center justify-between">
+          <a href="./index.html" class="auth-link text-sm">← หน้าแรก</a>
+          <button type="button" class="btn btn-ghost btn-icon" id="btn-login-theme" aria-label="สลับธีม"></button>
+        </div>
+
+        <header class="auth-card__header">
+          <h2 class="auth-card__title" id="auth-card-title">เข้าสู่ระบบ VOLLEYBALL LIVE</h2>
+          <p class="auth-card__subtitle" id="auth-card-subtitle">
+            สำหรับผู้ดูแลระบบ ผู้ควบคุมการถ่ายทอดสด และผู้บันทึกคะแนน
+          </p>
+        </header>
+
+        <div id="auth-setup-notice"></div>
+
+        <div class="tabs" role="tablist" style="margin-bottom: 18px;" id="auth-tabs">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-auth-tab="login">เข้าสู่ระบบ</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-auth-tab="register">สมัครบัญชีใหม่</button>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="field" id="field-email">
+            <label class="field__label" for="login-email">อีเมล (Email)</label>
+            <input class="input" id="login-email" type="email" autocomplete="username" placeholder="name@school.ac.th" required />
+            <span class="field__error" role="alert"></span>
+          </div>
+          <div class="field" id="field-password">
+            <label class="field__label" for="login-password">รหัสผ่าน (Password)</label>
+            <div class="input-group">
+              <input class="input" id="login-password" type="password" autocomplete="current-password" placeholder="อย่างน้อย 6 ตัวอักษร" required />
+              <button type="button" class="input-group__action" id="btn-toggle-password" aria-label="แสดงรหัสผ่าน">
+                <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></span>
+              </button>
+            </div>
+            <span class="field__error" role="alert"></span>
+          </div>
+          <div class="auth-row">
+            <span class="text-xs text-muted">ใช้ Firebase Authentication</span>
+            <button type="button" class="auth-link text-sm" id="btn-open-reset">ลืมรหัสผ่าน?</button>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-login-submit">เข้าสู่ระบบ</button>
+        </form>
+
+        <form id="register-form" class="auth-form" hidden novalidate>
+          <div class="field" id="field-reg-name">
+            <label class="field__label" for="reg-name">ชื่อ-สกุล / ชื่อที่แสดง</label>
+            <input class="input" id="reg-name" type="text" placeholder="เช่น นายสมชาย ใจดี" required />
+            <span class="field__error" role="alert"></span>
+          </div>
+          <div class="field" id="field-reg-email">
+            <label class="field__label" for="reg-email">อีเมล</label>
+            <input class="input" id="reg-email" type="email" placeholder="name@school.ac.th" required />
+            <span class="field__error" role="alert"></span>
+          </div>
+          <div class="field" id="field-reg-password">
+            <label class="field__label" for="reg-password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+            <input class="input" id="reg-password" type="password" autocomplete="new-password" required />
+            <span class="field__error" role="alert"></span>
+          </div>
+          <div class="alert alert--info">
+            <div class="alert__content">
+              บัญชีที่สมัครใหม่จะได้รับสิทธิ์ <code>viewer</code> ก่อน เพื่อความปลอดภัย ผู้ดูแลระบบสามารถปรับเป็น <code>super_admin</code> หรือบทบาทอื่นใน Firestore Collection <code>users</code>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-register-submit">สร้างบัญชีผู้ใช้</button>
+        </form>
+
+        <form id="reset-form" class="auth-form" hidden novalidate>
+          <div class="field" id="field-reset-email">
+            <label class="field__label" for="reset-email">อีเมลสำหรับรีเซ็ตรหัสผ่าน</label>
+            <input class="input" id="reset-email" type="email" placeholder="name@school.ac.th" required />
+            <span class="field__error" role="alert"></span>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-reset-submit">ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
+          <button type="button" class="btn btn-secondary btn-block" id="btn-back-login">กลับไปหน้าเข้าสู่ระบบ</button>
+        </form>
+
+        <hr class="auth-divider" />
+        <div class="auth-footer-links">
+          <a href="./admin/dashboard.html" class="auth-link">Admin Dashboard</a>
+          <a href="./control/index.html" class="auth-link">Control Panel</a>
+          <a href="./public/index.html" class="auth-link">เว็บไซต์สาธารณะ</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./js/modules/login-page.js"></script>
+</body>
+</html>

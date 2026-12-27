@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Broadcast Control Panel — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+  <link rel="stylesheet" href="../css/control.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">ศูนย์ควบคุมการถ่ายทอดสด</h1>
+            <p class="page-header__desc">ภาพรวมคู่แข่งขัน สถานะสัญญาณสด การสลับฉาก และขั้นตอนเตรียมความพร้อมสำหรับนักเรียน</p>
+          </div>
+          <div class="page-header__actions">
+            <a href="./quick-broadcast.html" class="btn btn-primary">เปิดปุ่มควบคุมด่วน</a>
+            <a href="./score.html" class="btn btn-secondary">เปิดหน้ากดคะแนน</a>
+          </div>
+        </div>
+
+        <section class="status-strip" aria-label="สถานะแยกตามประเภท">
+          <div class="status-tile">
+            <div>
+              <div class="status-tile__label">สถานะการแข่งขัน</div>
+              <div class="status-tile__value" id="ctrl-match-label">กำลังโหลด...</div>
+            </div>
+            <div id="control-match-status"></div>
+          </div>
+          <div class="status-tile">
+            <div>
+              <div class="status-tile__label">สถานะถ่ายทอดสด</div>
+              <div class="status-tile__value">แยกจากการพักแข่ง</div>
+            </div>
+            <div id="control-broadcast-status"></div>
+          </div>
+          <div class="status-tile">
+            <div>
+              <div class="status-tile__label">OBS Local Bridge</div>
+              <div class="status-tile__value" id="ctrl-obs-label">กำลังตรวจหา...</div>
+            </div>
+            <a href="./obs.html" class="btn btn-secondary btn-sm">ตั้งค่า OBS</a>
+          </div>
+        </section>
+
+        <section class="grid-asymmetric">
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h2 class="card__title">ตัวอย่างหน้าจอถ่ายทอดสด (16:9)</h2>
+                <p class="card__subtitle">ฉากปัจจุบัน: <strong id="preview-scene-label">กำลังจะเริ่มถ่ายทอดสด</strong></p>
+              </div>
+              <span class="badge badge--ready">1920 × 1080</span>
+            </div>
+            <div class="card__body">
+              <div class="monitor-stage" aria-label="ตัวอย่างหน้าจอถ่ายทอดสด 16 ต่อ 9">
+                <div class="monitor-stage__top">
+                  <span class="badge badge--info" id="ctrl-stage-badge">พร้อมออกอากาศ</span>
+                  <span class="badge badge--phase">สกอร์บอร์ดสด</span>
+                </div>
+                <div class="monitor-stage__center">
+                  <div class="monitor-scoreboard-bug" aria-label="สกอร์บอร์ดสด">
+                    <div class="bug-team">
+                      <span class="bug-team__bar" style="background: var(--team-a-color);"></span>
+                      <span id="ctrl-bug-a">TEAM A</span>
+                    </div>
+                    <div class="bug-score tabular" id="ctrl-bug-sa">0</div>
+                    <div class="bug-score tabular" id="ctrl-bug-sb">0</div>
+                    <div class="bug-team">
+                      <span id="ctrl-bug-b">TEAM B</span>
+                      <span class="bug-team__bar" style="background: var(--team-b-color);"></span>
+                    </div>
+                  </div>
+                  <p class="text-xs" style="color:#94a3b8; margin-top: 8px;">
+                    ซิงก์ตรงกับ Cloud Firestore และ OBS Browser Source Overlays (1920×1080)
+                  </p>
+                </div>
+                <div class="bug-set">
+                  <span>VOLLEYBALL LIVE • Broadcast Canvas</span>
+                  <span class="mono">SET — • BEST OF 5</span>
+                </div>
+              </div>
+
+              <div class="tabs mt-4" role="tablist" aria-label="เครื่องมือควบคุมด่วน">
+                <button type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-scenes">เลือก Scene (Preview)</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-workflow">ขั้นตอนแนะนำสำหรับนักเรียน (12 ข้อ)</button>
+              </div>
+
+              <div id="panel-scenes" class="tab-panel mt-4" role="tabpanel">
+                <div class="scene-grid" id="control-scene-list"></div>
+              </div>
+
+              <div id="panel-workflow" class="tab-panel mt-4" role="tabpanel" hidden>
+                <div class="flex items-center justify-between gap-2 mb-3" style="margin-bottom: 12px;">
+                  <strong class="text-sm" id="workflow-progress-text">ความคืบหน้า 0 / 12 ขั้นตอน</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-workflow">รีเซ็ต Checklist</button>
+                </div>
+                <ul class="workflow-list" id="student-workflow-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card__header">
+              <div>
+                <h2 class="card__title">ทางลัดควบคุมด่วน</h2>
+                <p class="card__subtitle">แยกหน้าที่ชัดเจน ลดความผิดพลาดระหว่างไลฟ์</p>
+              </div>
+            </div>
+            <div class="card__body flex gap-3" style="flex-direction: column;">
+              <a href="./quick-broadcast.html" class="btn btn-primary btn-lg btn-block">ปุ่มควบคุมด่วน (10 ปุ่มสำหรับนักเรียน)</a>
+              <a href="./score.html" class="btn btn-secondary btn-lg btn-block">หน้ากดคะแนนสด</a>
+              <a href="./obs.html" class="btn btn-secondary btn-block">สถานะและเชื่อมต่อ OBS</a>
+              <a href="./scenes.html" class="btn btn-secondary btn-block">จัดการฉาก (Scene) ใน OBS</a>
+              <a href="./graphics.html" class="btn btn-secondary btn-block">กราฟิกและลิงก์ Overlay (10 แบบ)</a>
+              <a href="./streaming.html" class="btn btn-secondary btn-block">ปลายทาง YouTube / Facebook / RTMP</a>
+
+              <div class="alert alert--info mt-2">
+                <div class="alert__content">
+                  <strong>หลักความปลอดภัยของการถ่ายทอดสด</strong>
+                  การกด <em>พักการแข่งขัน</em> หรือ <em>พักระหว่างเซต</em> จะไม่หยุดสตรีม OBS โดยอัตโนมัติ
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/control-page.js"></script>
+</body>
+</html>

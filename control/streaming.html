@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ปลายทางถ่ายทอดสด — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">ปลายทางถ่ายทอดสด (YouTube / Facebook / RTMP)</h1>
+            <p class="page-header__desc">จัดการรายการช่องทางถ่ายทอดสดและลิงก์สำหรับผู้ชม (ไม่เก็บ Stream Key บนเว็บ)</p>
+          </div>
+          <div class="page-header__actions">
+            <a href="https://studio.youtube.com" target="_blank" rel="noopener" class="btn btn-secondary">เปิด YouTube Studio</a>
+            <a href="https://www.facebook.com/live/producer" target="_blank" rel="noopener" class="btn btn-secondary">เปิด Facebook Live</a>
+          </div>
+        </div>
+
+        <div class="alert alert--warning">
+          <div class="alert__content">
+            <strong>ข้อควรจำด้านความปลอดภัย</strong>
+            ให้นำ <strong>Stream Key</strong> ไปใส่ใน <strong>OBS Studio → Settings → Stream</strong> (หรือ Multiple Output Plugin หากส่งหลายช่องพร้อมกัน) <strong>ห้ามนำ Stream Key มาวางในเว็บไซต์หรือ Firestore</strong>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">เพิ่ม / แก้ไขปลายทางถ่ายทอดสด</h2></div>
+          <form class="card__body grid-3" id="stream-dest-form">
+            <div class="field"><label class="field__label" for="sd-name">ชื่อช่องทาง *</label><input class="input" id="sd-name" placeholder="เช่น ช่องโรงเรียน YouTube" required /></div>
+            <div class="field"><label class="field__label" for="sd-platform">แพลตฟอร์ม</label><select class="select" id="sd-platform"><option value="youtube">YouTube Live</option><option value="facebook">Facebook Live</option><option value="custom">Custom RTMP</option></select></div>
+            <div class="field"><label class="field__label" for="sd-server">RTMP Server URL</label><input class="input mono" id="sd-server" value="rtmp://a.rtmp.youtube.com/live2" /></div>
+            <div class="field" style="grid-column: span 2;"><label class="field__label" for="sd-watch-url">ลิงก์สาธารณะให้ผู้ชมเปิดดู (YouTube/Facebook URL)</label><input class="input" id="sd-watch-url" type="url" placeholder="https://www.youtube.com/watch?v=..." /></div>
+            <div class="field"><label class="field__label" for="sd-notes">หมายเหตุ (เช่น ชื่อโปรไฟล์ใน OBS)</label><input class="input" id="sd-notes" placeholder="ใช้ OBS Multiple Output ช่อง 1" /></div>
+            <div class="flex items-center gap-3 flex-wrap" style="grid-column: 1 / -1;">
+              <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="sd-enabled" checked style="accent-color:var(--brand-primary);" /><span>เปิดใช้งานช่องทางนี้</span></label>
+              <button type="submit" class="btn btn-primary" id="sd-submit">บันทึกปลายทาง</button>
+              <button type="button" class="btn btn-secondary" id="sd-cancel" hidden>ยกเลิก</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">รายการปลายทางทั้งหมด</h2></div>
+          <div class="card__body">
+            <div id="sd-empty" class="empty-state">
+              <div class="empty-state__title">ยังไม่มีปลายทางถ่ายทอดสด</div>
+              <p class="empty-state__desc">เพิ่มช่อง YouTube Live, Facebook Live หรือ Custom RTMP ด้านบนได้เลย</p>
+            </div>
+            <div class="table-wrap" id="sd-table-wrap" hidden>
+              <table class="table">
+                <thead><tr><th>ชื่อช่องทาง</th><th>แพลตฟอร์ม</th><th>RTMP Server</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+                <tbody id="sd-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/streaming-page.js"></script>
+</body>
+</html>

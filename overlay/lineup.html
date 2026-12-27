@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Team Lineup Overlay — VOLLEYBALL LIVE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/overlay.css" />
+  <style>
+    .ov-lineup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; width: 100%; max-width: 1520px; margin-top: 36px; text-align: left; }
+    .ov-lineup-card { background: rgba(10, 15, 28, 0.88); border: 1px solid rgba(255,255,255,0.16); border-radius: 20px; overflow: hidden; }
+    .ov-lineup-head { padding: 20px 28px; font-family: 'Chakra Petch', sans-serif; font-size: 32px; font-weight: 700; color: #fff; }
+    .ov-lineup-list { list-style: none; margin: 0; padding: 12px 24px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .ov-lineup-item { display: flex; align-items: center; gap: 18px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.06); font-size: 24px; }
+    .ov-jersey { min-width: 52px; text-align: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700; color: #facc15; }
+    .ov-pos { margin-left: auto; font-size: 18px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="ov-slate">
+    <span class="ov-slate__kicker">รายชื่อนักกีฬาทั้งสองทีม</span>
+    <div class="ov-lineup-grid">
+      <div class="ov-lineup-card">
+        <div class="ov-lineup-head" id="lu-head-a" style="background:#2563eb;">TEAM A</div>
+        <ul class="ov-lineup-list" id="lu-list-a"><li class="ov-lineup-item">รอข้อมูลนักกีฬา...</li></ul>
+      </div>
+      <div class="ov-lineup-card">
+        <div class="ov-lineup-head" id="lu-head-b" style="background:#e11d48;">TEAM B</div>
+        <ul class="ov-lineup-list" id="lu-list-b"><li class="ov-lineup-item">รอข้อมูลนักกีฬา...</li></ul>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { getPositionLabel } from '../js/core/config.js';
+    import { subscribeCollection } from '../js/services/db-service.js';
+    import { escapeHTML } from '../js/utils/dom.js';
+    import { watchOverlayData } from '../js/modules/overlay-client.js';
+
+    let allPlayers = [];
+    let currentMatch = null;
+
+    function render() {
+      if (!currentMatch) return;
+      document.getElementById('lu-head-a').textContent = currentMatch.teamAName || 'TEAM A';
+      document.getElementById('lu-head-a').style.background = currentMatch.teamAColor || '#2563eb';
+      document.getElementById('lu-head-b').textContent = currentMatch.teamBName || 'TEAM B';
+      document.getElementById('lu-head-b').style.background = currentMatch.teamBColor || '#e11d48';
+
+      const renderTeam = (teamId, elId) => {
+        const list = allPlayers
+          .filter((p) => p.teamId === teamId)
+          .sort((a, b) => (Number(a.jerseyNumber) || 0) - (Number(b.jerseyNumber) || 0))
+          .slice(0, 12);
+        const host = document.getElementById(elId);
+        host.innerHTML = list.length
+          ? list.map((p) => `<li class="ov-lineup-item"><span class="ov-jersey">#${escapeHTML(p.jerseyNumber)}</span><span>${escapeHTML(p.fullName)}</span><span class="ov-pos">${escapeHTML(getPositionLabel(p.position).split(' (')[0])}</span></li>`).join('')
+          : `<li class="ov-lineup-item" style="color:#94a3b8;">ยังไม่มีรายชื่อนักกีฬา</li>`;
+      };
+      renderTeam(currentMatch.teamAId, 'lu-list-a');
+      renderTeam(currentMatch.teamBId, 'lu-list-b');
+    }
+
+    subscribeCollection('players', (items) => { allPlayers = items; render(); });
+    watchOverlayData({ onMatch: (m) => { currentMatch = m; render(); }, onBranding: () => {} });
+  </script>
+</body>
+</html>

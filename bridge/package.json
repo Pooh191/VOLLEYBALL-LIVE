@@ -1,0 +1,13 @@
+{
+  "name": "volleyball-live-obs-bridge",
+  "version": "1.0.0",
+  "description": "Local zero-dependency Node.js bridge connecting VOLLEYBALL LIVE Control Panel to OBS WebSocket v5 (127.0.0.1 only)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

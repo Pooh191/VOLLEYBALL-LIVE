@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายงานและประวัติ — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">รายงานและประวัติระบบ (Reports &amp; Audit)</h1>
+            <p class="page-header__desc">สรุปผลการแข่งขันและประวัติการทำงานทั้งหมด พร้อมส่งออก CSV</p>
+          </div>
+          <div class="page-header__actions">
+            <button type="button" class="btn btn-primary" id="btn-export-matches">Export Matches CSV</button>
+            <button type="button" class="btn btn-secondary" id="btn-export-logs">Export Audit CSV</button>
+          </div>
+        </div>
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">รายงานผลการแข่งขัน</h2></div>
+          <div class="card__body table-wrap">
+            <table class="table">
+              <thead><tr><th>วันที่</th><th>คู่แข่งขัน</th><th>เซตที่ชนะ</th><th>ผู้ชนะ</th><th>สถานะ</th></tr></thead>
+              <tbody id="rep-matches-tbody"><tr><td colspan="5" class="text-muted">กำลังโหลด...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">Audit Logs (50 รายการล่าสุด • Admin เท่านั้น)</h2></div>
+          <div class="card__body table-wrap">
+            <table class="table">
+              <thead><tr><th>Action</th><th>Collection</th><th>Document ID</th><th>ผู้ใช้งาน</th></tr></thead>
+              <tbody id="rep-logs-tbody"><tr><td colspan="4" class="text-muted">กำลังโหลด...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/reports-page.js"></script>
+</body>
+</html>

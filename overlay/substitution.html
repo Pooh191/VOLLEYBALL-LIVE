@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Substitution Overlay — VOLLEYBALL LIVE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/overlay.css" />
+  <style>
+    .ov-sub {
+      position: absolute; left: 50%; bottom: 84px; transform: translate(-50%, 40px);
+      display: flex; align-items: center; gap: 32px;
+      padding: 22px 44px; border-radius: 18px;
+      background: rgba(10, 15, 28, 0.94); border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6); opacity: 0;
+      transition: all 320ms cubic-bezier(0.22,1,0.36,1);
+    }
+    .ov-sub.is-visible { opacity: 1; transform: translate(-50%, 0); }
+    .ov-sub__tag { font-family: 'Chakra Petch', sans-serif; font-size: 20px; font-weight: 700; padding: 6px 14px; border-radius: 8px; }
+    .ov-sub__out { background: #ef4444; color: #fff; }
+    .ov-sub__in { background: #10b981; color: #052e16; }
+    .ov-sub__name { font-size: 32px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="ov-canvas">
+    <div class="ov-sub" id="sub-card">
+      <div class="flex" style="display:flex;align-items:center;gap:14px;">
+        <span class="ov-sub__tag ov-sub__out">ออก</span>
+        <span class="ov-sub__name" id="sub-out">—</span>
+      </div>
+      <span style="font-size:32px;color:#94a3b8;">⇄</span>
+      <div class="flex" style="display:flex;align-items:center;gap:14px;">
+        <span class="ov-sub__tag ov-sub__in">เข้า</span>
+        <span class="ov-sub__name" id="sub-in">—</span>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { watchOverlayData } from '../js/modules/overlay-client.js';
+    watchOverlayData({
+      onBranding: () => {},
+      onSession: (s) => {
+        const card = document.getElementById('sub-card');
+        const sub = s?.substitution;
+        if (!sub?.active) { card.classList.remove('is-visible'); return; }
+        document.getElementById('sub-out').textContent = sub.outLabel || '—';
+        document.getElementById('sub-in').textContent = sub.inLabel || '—';
+        card.classList.add('is-visible');
+      },
+    });
+  </script>
+</body>
+</html>

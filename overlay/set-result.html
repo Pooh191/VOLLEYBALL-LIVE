@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>Set Result Overlay — VOLLEYBALL LIVE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/overlay.css" />
+</head>
+<body>
+  <div class="ov-slate">
+    <span class="ov-slate__kicker" id="sr-kicker">สรุปผลการแข่งขันแต่ละเซต</span>
+    <h1 class="ov-slate__title" id="sr-title">SET RESULT</h1>
+    <div class="ov-matchup">
+      <div class="ov-matchup__team"><span id="sr-name-a">TEAM A</span><span id="sr-sets-a" style="font-size:64px;color:#38bdf8;">0</span></div>
+      <div class="ov-matchup__vs">เซต</div>
+      <div class="ov-matchup__team"><span id="sr-name-b">TEAM B</span><span id="sr-sets-b" style="font-size:64px;color:#f43f5e;">0</span></div>
+    </div>
+    <div class="ov-set-chips" id="sr-chips"></div>
+  </div>
+  <script type="module">
+    import { watchOverlayData } from '../js/modules/overlay-client.js';
+    watchOverlayData({
+      onBranding: () => {},
+      onMatch: (m) => {
+        if (!m) return;
+        const res = m.setResults || [];
+        const latest = res[res.length - 1];
+        document.getElementById('sr-title').textContent = latest ? `จบเซตที่ ${latest.set} (${latest.scoreA} - ${latest.scoreB})` : `กำลังแข่งขันเซตที่ ${m.currentSet || 1}`;
+        document.getElementById('sr-name-a').textContent = m.teamAName || 'TEAM A';
+        document.getElementById('sr-name-b').textContent = m.teamBName || 'TEAM B';
+        document.getElementById('sr-sets-a').textContent = m.setsWonA ?? 0;
+        document.getElementById('sr-sets-b').textContent = m.setsWonB ?? 0;
+        document.getElementById('sr-chips').innerHTML = res.map((s) => `<span class="ov-set-chip">SET ${s.set}: ${s.scoreA}-${s.scoreB}</span>`).join('');
+      },
+    });
+  </script>
+</body>
+</html>

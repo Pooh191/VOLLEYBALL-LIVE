@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สถิติการแข่งขัน — VOLLEYBALL LIVE</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/global.css" />
+  <link rel="stylesheet" href="../css/dashboard.css" />
+</head>
+<body data-base="..">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <div class="app-main">
+      <header class="topbar" id="app-topbar"></header>
+      <main id="main-content" class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-header__title">สถิติการแข่งขัน (Statistics)</h1>
+            <p class="page-header__desc">บันทึกจากเหตุการณ์จริงเท่านั้น (ไม่คำนวณเดาจากคะแนนรวม) พร้อมส่งออก CSV</p>
+          </div>
+          <div class="page-header__actions">
+            <button type="button" class="btn btn-secondary" id="btn-export-stats">Export CSV</button>
+          </div>
+        </div>
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">บันทึกเหตุการณ์สถิติ</h2></div>
+          <form class="card__body grid-3" id="stat-form">
+            <div class="field"><label class="field__label" for="st-match">แมตช์ *</label><select class="select" id="st-match" required></select></div>
+            <div class="field"><label class="field__label" for="st-player">นักกีฬา</label><select class="select" id="st-player"></select></div>
+            <div class="field"><label class="field__label" for="st-cat">ประเภทสถิติ</label><select class="select" id="st-cat"><option value="Attack Point">ตบทำแต้ม (Attack)</option><option value="Block Point">บล็อกทำแต้ม (Block)</option><option value="Service Ace">เสิร์ฟเอซ (Ace)</option><option value="Dig">ขุดบอล/รับตบ (Dig)</option><option value="Assist">เซตจ่าย (Assist)</option><option value="Reception">รับเสิร์ฟ (Reception)</option><option value="Error">เสียคะแนนเอง (Error)</option></select></div>
+            <div class="field"><label class="field__label" for="st-val">จำนวน</label><input class="input tabular" id="st-val" type="number" min="1" value="1" /></div>
+            <div class="field" style="grid-column: span 2;"><label class="field__label" for="st-note">หมายเหตุ</label><input class="input" id="st-note" placeholder="เช่น เซตที่ 2 ลูกเสิร์ฟเอซ" /></div>
+            <div style="grid-column: 1 / -1;"><button type="submit" class="btn btn-primary">บันทึกสถิติ</button></div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">รายการสถิติที่บันทึกแล้ว</h2></div>
+          <div class="card__body">
+            <div id="stats-empty" class="empty-state"><div class="empty-state__title">ยังไม่มีข้อมูลสถิติ</div></div>
+            <div class="table-wrap" id="stats-table-wrap" hidden>
+              <table class="table">
+                <thead><tr><th>แมตช์</th><th>นักกีฬา</th><th>ประเภท</th><th>จำนวน</th><th>หมายเหตุ</th><th>จัดการ</th></tr></thead>
+                <tbody id="stats-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="../js/modules/statistics-page.js"></script>
+</body>
+</html>

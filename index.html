@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOLLEYBALL LIVE — ระบบจัดการแข่งขันและถ่ายทอดสดวอลเลย์บอล</title>
+  <meta name="description" content="ระบบบริหารจัดการแข่งขันและถ่ายทอดสดกีฬาวอลเลย์บอลแบบครบวงจร ใช้งานง่ายสำหรับนักเรียน" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logos/volleyball-live-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/global.css" />
+  <link rel="stylesheet" href="./css/dashboard.css" />
+</head>
+<body data-base=".">
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="gateway-shell">
+    <header class="gateway-header">
+      <a class="brand-lockup" href="./index.html">
+        <img src="./assets/logos/volleyball-live-mark.svg" alt="" width="36" height="36" />
+        <span class="brand-lockup__text">
+          <span class="brand-lockup__title">VOLLEYBALL LIVE</span>
+          <span class="brand-lockup__sub">ระบบจัดการแข่งขันและถ่ายทอดสด</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="badge badge--neutral" id="gw-firebase-badge">กำลังตรวจสถานะ...</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-gateway-theme">โหมดสว่าง</button>
+        <a href="./login.html" class="btn btn-primary btn-sm" id="gw-auth-btn">เข้าสู่ระบบ</a>
+      </div>
+    </header>
+
+    <main id="main-content" class="gateway-main">
+      <section class="gateway-hero" aria-labelledby="hero-title">
+        <div>
+          <span class="badge badge--ready">พร้อมใช้งานจริง • ภาษาไทยทั้งระบบ</span>
+          <h1 id="hero-title" class="gateway-hero__title">
+            จัดการแข่งขันและถ่ายทอดสดวอลเลย์บอลได้ง่าย ๆ ในเว็บเดียว
+          </h1>
+          <p class="gateway-hero__desc">
+            เลือกหน้าที่ของคุณด้านล่างเพื่อเข้าใช้งานได้ทันที ไม่ซับซ้อน ออกแบบมาสำหรับทีมนักเรียนและผู้จัดงานกีฬาวอลเลย์บอล
+          </p>
+          <div class="gateway-hero__actions">
+            <a href="./control/quick-broadcast.html" class="btn btn-primary btn-lg">เริ่มควบคุมการถ่ายทอดสด</a>
+            <a href="./control/score.html" class="btn btn-secondary btn-lg">กดคะแนนสด</a>
+            <a href="./public/index.html" class="btn btn-ghost btn-lg">ดูหน้าเว็บสำหรับผู้ชม →</a>
+          </div>
+        </div>
+
+        <aside class="card" aria-label="เริ่มต้นใช้งาน 4 ขั้นตอนง่าย ๆ">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title">ขั้นตอนเริ่มใช้งาน (4 ขั้นตอน)</h2>
+              <p class="card__subtitle">คลิกทำตามลำดับได้เลย</p>
+            </div>
+          </div>
+          <div class="card__body flex gap-3" style="flex-direction: column;">
+            <a href="./admin/tournaments.html" class="flex items-center justify-between gap-2 text-sm" style="padding:10px 12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle);">
+              <span><strong>1.</strong> สร้างรายการแข่งขัน</span><span class="text-muted">→</span>
+            </a>
+            <a href="./admin/teams.html" class="flex items-center justify-between gap-2 text-sm" style="padding:10px 12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle);">
+              <span><strong>2.</strong> เพิ่มทีมและรายชื่อนักกีฬา</span><span class="text-muted">→</span>
+            </a>
+            <a href="./admin/matches.html" class="flex items-center justify-between gap-2 text-sm" style="padding:10px 12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle);">
+              <span><strong>3.</strong> สร้างคู่แข่งขัน (เลือกทีม A vs B)</span><span class="text-muted">→</span>
+            </a>
+            <a href="./control/graphics.html" class="flex items-center justify-between gap-2 text-sm" style="padding:10px 12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle);">
+              <span><strong>4.</strong> คัดลอกลิงก์ Overlay ไปใส่ใน OBS แล้วเริ่มกดแต้ม!</span><span class="text-muted">→</span>
+            </a>
+          </div>
+        </aside>
+      </section>
+
+      <section aria-labelledby="portals-heading">
+        <h2 id="portals-heading" class="text-sm text-muted" style="margin-bottom: 12px; font-weight: 700;">
+          คุณเข้ามาทำหน้าที่อะไร? เลือกทางเข้าได้เลย
+        </h2>
+        <div class="portal-grid">
+          <a href="./control/score.html" class="portal-card">
+            <div class="portal-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 5v14M6 10h2v4H6M16 10h2v4h-2"/></svg>
+            </div>
+            <h3>ผู้บันทึกคะแนน</h3>
+            <p class="portal-card__desc">กด +1 / -1 ย้อนกลับ เปลี่ยนเซต สลับแดน และรองรับคีย์ลัดกดแต้มไว</p>
+            <div class="portal-card__meta"><span>เปิดหน้ากดคะแนน</span><span>→</span></div>
+          </a>
+
+          <a href="./control/quick-broadcast.html" class="portal-card">
+            <div class="portal-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3>ผู้คุมไลฟ์ / กราฟิก / OBS</h3>
+            <p class="portal-card__desc">ปุ่มภาษาไทย 10 คำสั่ง ส่งข้อความประกาศสด จัดการฉากและเชื่อมต่อ OBS Studio</p>
+            <div class="portal-card__meta"><span>เปิดแผงควบคุมสด</span><span>→</span></div>
+          </a>
+
+          <a href="./admin/dashboard.html" class="portal-card">
+            <div class="portal-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            </div>
+            <h3>ผู้ดูแลระบบ (แอดมิน)</h3>
+            <p class="portal-card__desc">จัดการรายการแข่งขัน ทีม นักกีฬา คู่แข่งขัน ผู้ใช้ สถิติ รายงาน CSV และสีประจำเว็บ</p>
+            <div class="portal-card__meta"><span>เข้าหน้าผู้ดูแล</span><span>→</span></div>
+          </a>
+
+          <a href="./public/index.html" class="portal-card">
+            <div class="portal-card__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <h3>ผู้ชมทั่วไป</h3>
+            <p class="portal-card__desc">ดูถ่ายทอดสด โปรแกรมแข่งขัน ตารางคะแนน ผลการแข่งขัน รายชื่อทีมและนักกีฬา</p>
+            <div class="portal-card__meta"><span>เปิดหน้าผู้ชม</span><span>→</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__body flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <strong>คู่มือการติดตั้งและเชื่อมต่อ</strong>
+            <p class="text-sm text-muted">ดูวิธีเชื่อมต่อ Firebase หรือ OBS Studio Local Bridge แบบเข้าใจง่ายทีละขั้นตอน</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <a href="./control/obs.html" class="btn btn-primary btn-sm">เชื่อมต่อ OBS Studio</a>
+            <a href="./documentation/FIREBASE_SETUP_TH.md" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">คู่มือ Firebase</a>
+            <a href="./bridge/README.md" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">คู่มือ OBS Bridge</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./js/modules/gateway-page.js"></script>
+</body>
+</html>
